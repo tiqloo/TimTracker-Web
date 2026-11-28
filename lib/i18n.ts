@@ -710,6 +710,14 @@ export function emailChangeSuccessMessage(
 
 export const settings = {
   pageTitle: { de: "Einstellungen", en: "Settings" },
+  // Colourful tile overview (#61).
+  tileProfileBody: { de: "Name, Bild, E-Mail", en: "Name, picture, email" },
+  tileSecurityTitle: { de: "Sicherheit", en: "Security" },
+  tileSecurityBody: { de: "E-Mail-Adresse und Passwort", en: "Email address and password" },
+  tileDesignBody: { de: "Hell, Dunkel oder System", en: "Light, dark or system" },
+  tileGoalNotSet: { de: "Nicht gesetzt", en: "Not set" },
+  tileDataBody: { de: "Export als JSON", en: "Export as JSON" },
+  tileHours: { de: "{h} Stunden", en: "{h} hours" },
   // Ticket 073: description paragraph under the "Einstellungen" heading —
   // was a hardcoded `lang === "de" ? ... : ...` ternary in page.tsx.
   pageDescription: {

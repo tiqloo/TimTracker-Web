@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/PageHeader";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getRepositories } from "@/lib/application/server";
@@ -48,13 +49,8 @@ export default async function SettingsPage() {
 
   return (
     <main className="flex animate-content-fade-in flex-col gap-7 py-8 sm:py-10">
-      <div>
-        <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-brand uppercase">Workspace</p>
-        <h1 className="text-[34px] font-semibold tracking-[-0.035em] sm:text-[40px]">{t(lang, settings.pageTitle)}</h1>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-text-secondary">
-          {t(lang, settings.pageDescription)}
-        </p>
-      </div>
+      {/* Colourful layout (#61): shared PageHeader. */}
+      <PageHeader title={t(lang, settings.pageTitle)} subtitle={t(lang, settings.pageDescription)} />
       <SettingsClient
         initialLanguage={language}
         profile={profile}

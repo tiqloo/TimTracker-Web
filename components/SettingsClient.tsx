@@ -11,7 +11,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Monitor, Moon, Palette, Sun } from "lucide-react";
+import { CreditCard, Download, Languages, Lock, Monitor, Moon, Palette, Sun, Target, TriangleAlert, User, type LucideIcon } from "lucide-react";
+import { ink, tint, type ColorToken } from "@/lib/ui/colorful";
 import { useToast } from "@/components/ToastProvider";
 import { getRepositories } from "@/lib/application/client";
 import { setLanguagePreference, type AppLanguage } from "@/lib/application/language";
@@ -99,6 +100,13 @@ export function SettingsClient({
 }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      <SettingsOverview
+        profile={profile}
+        subscription={subscription}
+        language={initialLanguage}
+        dailyGoalHours={initialDailyGoalHours}
+        lang={lang}
+      />
       <ProfileSection profile={profile} lang={lang} />
       {productFeatures.workspaceAndTeam && <WorkspaceSection lang={lang} />}
       <LanguageSection initialLanguage={initialLanguage} lang={lang} />
@@ -162,11 +170,9 @@ function DesignSection({ lang }: { lang: Lang }) {
   const icons = { system: Monitor, light: Sun, dark: Moon } as const;
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
+    <section id="design" className="flex scroll-mt-6 flex-col gap-4 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
       <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-brand">
-          <Palette size={20} strokeWidth={1.8} aria-hidden="true" />
-        </span>
+        <SectionIcon icon={Palette} token="--warning" />
         <div>
           <h2 className="text-base font-semibold tracking-tight">{t(lang, settings.designSectionTitle)}</h2>
           <p className="mt-0.5 text-xs text-text-secondary">{t(lang, settings.designSectionBody)}</p>
@@ -235,10 +241,8 @@ function SubscriptionSection({
         : billing.accessEndedOn;
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
-      <h2 className="text-base font-semibold tracking-tight">
-        {t(lang, settings.subscriptionSectionTitle)}
-      </h2>
+    <section id="abo" className="flex scroll-mt-6 flex-col gap-3 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
+      <SectionHeading icon={CreditCard} token="--brand" title={t(lang, settings.subscriptionSectionTitle)} />
       <p className="text-sm">
         {t(lang, billing.statusPrefix)}{" "}
         <span className="font-medium">
@@ -325,10 +329,8 @@ function DataExportSection({ lang }: { lang: Lang }) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
-      <h2 className="text-base font-semibold tracking-tight">
-        {t(lang, settings.dataExportTitle)}
-      </h2>
+    <section id="daten" className="flex scroll-mt-6 flex-col gap-3 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
+      <SectionHeading icon={Download} token="--chart-standard" title={t(lang, settings.dataExportTitle)} />
       <p className="text-sm text-foreground/70">{t(lang, settings.dataExportBody)}</p>
       <div>
         <button
@@ -453,13 +455,8 @@ function ProfileSection({ profile, lang }: { profile: Profile; lang: Lang }) {
   }
 
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)] lg:col-span-2 sm:p-7">
-      <div>
-        <p className="mb-1 text-xs font-semibold tracking-[0.14em] text-brand uppercase">Account</p>
-        <h2 className="text-lg font-semibold tracking-tight">
-        {t(lang, i18nProfile.sectionTitle)}
-        </h2>
-      </div>
+    <section id="profil" className="flex scroll-mt-6 flex-col gap-5 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)] lg:col-span-2 sm:p-7">
+      <SectionHeading icon={User} token="--brand" title={t(lang, i18nProfile.sectionTitle)} />
       <form onSubmit={handleSubmit} className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="flex flex-col gap-1">
           <label htmlFor="profile-display-name" className="text-sm font-medium">
@@ -534,10 +531,8 @@ function ProfileSection({ profile, lang }: { profile: Profile; lang: Lang }) {
           the 10-14px band; this nested "Sicherheit" box is a card-within-
           a-card, same treatment as every other card container in this
           file. */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-line/80 bg-background p-4 sm:p-5">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-foreground/50">
-          {t(lang, i18nProfile.securitySectionTitle)}
-        </h3>
+      <div id="sicherheit" className="flex scroll-mt-6 flex-col gap-3 rounded-2xl border border-line/80 bg-background p-4 sm:p-5">
+        <SectionHeading icon={Lock} token="--success" title={t(lang, i18nProfile.securitySectionTitle)} small />
         <EmailChangeAction profile={profile} lang={lang} />
         <PasswordChangeAction lang={lang} />
       </div>
@@ -904,10 +899,8 @@ function LanguageSection({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
-      <h2 className="text-base font-semibold tracking-tight">
-        {t(lang, settings.languageSectionTitle)}
-      </h2>
+    <section id="sprache" className="flex scroll-mt-6 flex-col gap-4 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
+      <SectionHeading icon={Languages} token="--warning" title={t(lang, settings.languageSectionTitle)} />
       <div
         className="grid gap-2"
         role="radiogroup"
@@ -983,10 +976,8 @@ function DailyGoalSection({
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
-      <h2 className="text-base font-semibold tracking-tight">
-        {t(lang, settings.dailyGoalSectionTitle)}
-      </h2>
+    <section id="tagesziel" className="flex scroll-mt-6 flex-col gap-4 rounded-2xl border border-line/90 bg-surface p-6 shadow-[0_16px_45px_-38px_rgba(24,24,23,0.45)]">
+      <SectionHeading icon={Target} token="--success" title={t(lang, settings.dailyGoalSectionTitle)} />
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <label htmlFor="daily-goal-hours" className="text-sm font-medium">
@@ -1080,7 +1071,8 @@ function DeleteAccountSection({ lang }: { lang: Lang }) {
       // already clears AA text contrast (unlike the literal --danger hex
       // as text, see globals.css), and this ticket's token pass is
       // explicit about not regressing real error-message legibility.
-      className={`flex flex-col gap-3 rounded-2xl border bg-surface p-6 transition-colors duration-150 lg:col-span-2 ${
+      id="gefahrenbereich"
+      className={`flex scroll-mt-6 flex-col gap-3 rounded-2xl border bg-surface p-6 transition-colors duration-150 lg:col-span-2 ${
         confirming ? "border-danger/30" : "border-line"
       }`}
     >
@@ -1144,5 +1136,93 @@ function DeleteAccountSection({ lang }: { lang: Lang }) {
         </div>
       )}
     </section>
+  );
+}
+
+// Colourful layout (#61): shared section heading — tinted icon tile plus
+// title, the same pattern for every settings area.
+function SectionIcon({ icon: Icon, token, small = false }: { icon: LucideIcon; token: ColorToken; small?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center rounded-xl ${small ? "size-8" : "size-10"}`}
+      style={{ background: tint(token, 18), color: ink(token) }}
+    >
+      <Icon size={small ? 16 : 20} strokeWidth={1.8} />
+    </span>
+  );
+}
+
+function SectionHeading({ icon, token, title, small = false }: { icon: LucideIcon; token: ColorToken; title: string; small?: boolean }) {
+  return (
+    <div className="flex items-center gap-3">
+      <SectionIcon icon={icon} token={token} small={small} />
+      <h2 className={small ? "text-sm font-semibold tracking-tight" : "text-base font-semibold tracking-tight"}>{title}</h2>
+    </div>
+  );
+}
+
+// Colourful layout (#61): tile overview at the top of "Einstellungen". Each
+// tile shows the current state and jumps to its section; nothing moves, so
+// every setting stays where it was.
+function SettingsOverview({
+  profile,
+  subscription,
+  language,
+  dailyGoalHours,
+  lang,
+}: {
+  profile: Profile;
+  subscription: Subscription;
+  language: AppLanguage;
+  dailyGoalHours: number | null;
+  lang: Lang;
+}) {
+  const tiles: { href: string; icon: LucideIcon; token: ColorToken; title: string; body: string; badge?: string }[] = [
+    { href: "#profil", icon: User, token: "--brand", title: t(lang, i18nProfile.sectionTitle), body: profile.displayName ?? profile.email },
+    { href: "#sicherheit", icon: Lock, token: "--success", title: t(lang, settings.tileSecurityTitle), body: t(lang, settings.tileSecurityBody) },
+    { href: "#sprache", icon: Languages, token: "--warning", title: t(lang, settings.languageSectionTitle), body: languageDisplayName(language) },
+    { href: "#design", icon: Palette, token: "--warning", title: t(lang, settings.designSectionTitle), body: t(lang, settings.tileDesignBody) },
+    {
+      href: "#tagesziel",
+      icon: Target,
+      token: "--success",
+      title: t(lang, settings.dailyGoalSectionTitle),
+      body: dailyGoalHours ? t(lang, settings.tileHours).replace("{h}", String(dailyGoalHours).replace(".", lang === "de" ? "," : ".")) : t(lang, settings.tileGoalNotSet),
+    },
+    {
+      href: "#abo",
+      icon: CreditCard,
+      token: "--brand",
+      title: t(lang, settings.subscriptionSectionTitle),
+      body: t(lang, billing.statusLabels[subscription.status]),
+    },
+    { href: "#daten", icon: Download, token: "--chart-standard", title: t(lang, settings.dataExportTitle), body: t(lang, settings.tileDataBody) },
+  ];
+  return (
+    <nav aria-label={t(lang, settings.pageTitle)} className="grid gap-3 sm:grid-cols-2 lg:col-span-2">
+      {tiles.map((tile) => (
+        <a
+          key={tile.href}
+          href={tile.href}
+          className="group flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition-colors hover:border-foreground/20"
+        >
+          <SectionIcon icon={tile.icon} token={tile.token} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium">{tile.title}</span>
+            <span className="block truncate text-xs text-text-secondary">{tile.body}</span>
+          </span>
+          <span aria-hidden="true" className="text-text-secondary transition-transform group-hover:translate-x-0.5">›</span>
+        </a>
+      ))}
+      <a
+        href="#gefahrenbereich"
+        className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm sm:col-span-2"
+        style={{ background: tint("--danger", 10), color: ink("--danger") }}
+      >
+        <TriangleAlert size={16} strokeWidth={1.8} aria-hidden="true" />
+        {t(lang, settings.dangerZoneTitle)}
+      </a>
+    </nav>
   );
 }
