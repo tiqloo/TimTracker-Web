@@ -930,6 +930,19 @@ export const support = {
     en: "Opens your email app with a pre-filled message. If nothing opens, write to the address above directly.",
   },
   requestMailSubject: { de: "Tiqloo Support-Anfrage", en: "Tiqloo Support Request" },
+  // GitHub #71: feedback after the mailto: click — the site cannot know
+  // whether a mail was sent, so it never claims "gesendet".
+  requestEmpty: { de: "Bitte beschreibe dein Anliegen.", en: "Please describe your request." },
+  requestOpenedTitle: { de: "Dein E-Mail-Programm sollte sich jetzt geöffnet haben", en: "Your email app should have opened now" },
+  requestOpenedBody: {
+    de: "Schick die vorbereitete Nachricht dort ab. Hat sich nichts geöffnet? Kopiere die Nachricht und sende sie aus deinem E-Mail-Postfach an {email}.",
+    en: "Send the prepared message from there. Nothing opened? Copy the message and send it from your mailbox to {email}.",
+  },
+  requestCopyMessage: { de: "Nachricht kopieren", en: "Copy message" },
+  requestCopyAddress: { de: "Adresse kopieren", en: "Copy address" },
+  requestCopied: { de: "Kopiert", en: "Copied" },
+  requestCopyFailed: { de: "Kopieren nicht möglich", en: "Couldn't copy" },
+  requestReopen: { de: "Erneut öffnen", en: "Open again" },
   quickLinksTitle: { de: "Schnellzugriffe", en: "Quick Links" },
   feedbackTitle: { de: "Feedback teilen", en: "Share Feedback" },
   feedbackBody: {

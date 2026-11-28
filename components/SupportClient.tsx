@@ -14,7 +14,7 @@
 // a Supabase-Auth-mailer-backed form unreliable right now; a
 // dependency-free mailto: link is what the ticket's AK leans toward as
 // the simpler V1 default).
-import { BookOpen, MessageSquareHeart, Search, Settings as SettingsIcon, Sparkles, Mail, type LucideIcon } from "lucide-react";
+import { BookOpen, Check, Copy, MailCheck, MessageSquareHeart, Search, Settings as SettingsIcon, Sparkles, Mail, type LucideIcon } from "lucide-react";
 import { ink, tint, type ColorToken } from "@/lib/ui/colorful";
 import { useState } from "react";
 import Link from "next/link";
@@ -85,16 +85,71 @@ function Greeting({ lang, displayName }: { lang: Lang; displayName: string }) {
   );
 }
 
+type CopyTarget = "message" | "address";
+
+function legacyCopy(text: string): boolean {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "absolute";
+  area.style.left = "-9999px";
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(area);
+  return ok;
+}
+
 function RequestBox({ lang }: { lang: Lang }) {
   const [message, setMessage] = useState("");
+  // GitHub #71: mailto: gives no signal whether a mail program opened or a
+  // mail was sent. After the click we therefore show what should happen
+  // next plus a fallback (copy message/address) — never "gesendet".
+  const [opened, setOpened] = useState(false);
+  const [emptyError, setEmptyError] = useState(false);
+  const [copied, setCopied] = useState<{ target: CopyTarget; ok: boolean } | null>(null);
+
+  const mailto = buildMailto(t(lang, support.requestMailSubject), message);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // No backend to POST to for this ticket — submitting just opens the
-    // user's mail client with a pre-filled message. See the module
-    // comment above for why mailto: is the deliberate V1 choice.
-    window.location.href = buildMailto(t(lang, support.requestMailSubject), message);
+    if (message.trim().length === 0) {
+      setEmptyError(true);
+      return;
+    }
+    // No backend to POST to — submitting opens the user's own mail client
+    // with a pre-filled message (deliberate choice, see #71).
+    window.location.href = mailto;
+    setOpened(true);
+    setCopied(null);
   }
+
+  async function copy(target: CopyTarget) {
+    const text = target === "message" ? message : SUPPORT_EMAIL;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // Clipboard API can be blocked (permissions, embedded browsers) —
+      // fall back to the classic selection-based copy.
+      ok = legacyCopy(text);
+    }
+    setCopied({ target, ok });
+  }
+
+  function copyLabel(target: CopyTarget, label: string) {
+    if (copied?.target !== target) return label;
+    return t(lang, copied.ok ? support.requestCopied : support.requestCopyFailed);
+  }
+
+  const secondaryButton =
+    "inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm transition-colors hover:border-foreground/30";
 
   return (
     <section id="anfrage" className="flex scroll-mt-6 flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
@@ -102,7 +157,7 @@ function RequestBox({ lang }: { lang: Lang }) {
         <TileIcon icon={Mail} token="--brand" />
         {t(lang, support.requestTitle)}
       </h2>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <label htmlFor="support-request-message" className="text-sm font-medium">
             {t(lang, support.requestLabel)}
@@ -112,24 +167,59 @@ function RequestBox({ lang }: { lang: Lang }) {
             rows={5}
             placeholder={t(lang, support.requestPlaceholder)}
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              setEmptyError(false);
+              setOpened(false);
+              setCopied(null);
+            }}
+            aria-invalid={emptyError}
+            aria-describedby={emptyError ? "support-request-error" : undefined}
             className={inputClass}
           />
+          {emptyError && (
+            <p id="support-request-error" role="alert" className="text-sm" style={{ color: ink("--danger") }}>
+              {t(lang, support.requestEmpty)}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className={primaryButtonClass}>
             {t(lang, support.requestSubmit)}
           </button>
-          {/* Edge case (ticket AK): "Absenden ohne konfigurierten
-              Mail-Client -> Nutzer sieht zumindest die Ziel-Adresse als
-              sichtbaren Text daneben, nicht nur als unsichtbaren
-              Link-Href" — this span is that visible text, independent of
-              whether mailto: actually opened anything. */}
+          {/* Edge case (ticket AK): the address stays visible as text,
+              independent of whether mailto: actually opened anything. */}
           <span className="text-sm text-foreground/60">
             {t(lang, support.requestSendsTo)} <span className="font-mono">{SUPPORT_EMAIL}</span>
           </span>
         </div>
-        <p className="text-xs text-foreground/50">{t(lang, support.requestFallbackHint)}</p>
+        {opened ? (
+          <div role="status" className="flex flex-col gap-3 rounded-xl p-4" style={{ background: tint("--success", 14) }}>
+            <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: ink("--success") }}>
+              <MailCheck size={18} strokeWidth={1.8} aria-hidden="true" />
+              {t(lang, support.requestOpenedTitle)}
+            </p>
+            <p className="text-sm text-text-secondary">
+              {t(lang, support.requestOpenedBody).replace("{email}", SUPPORT_EMAIL)}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => copy("message")} className={secondaryButton}>
+                {copied?.target === "message" && copied.ok ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                {copyLabel("message", t(lang, support.requestCopyMessage))}
+              </button>
+              <button type="button" onClick={() => copy("address")} className={secondaryButton}>
+                {copied?.target === "address" && copied.ok ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                {copyLabel("address", t(lang, support.requestCopyAddress))}
+              </button>
+              <a href={mailto} className={`${secondaryButton} text-brand`}>
+                <Mail size={14} aria-hidden="true" />
+                {t(lang, support.requestReopen)}
+              </a>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-foreground/50">{t(lang, support.requestFallbackHint)}</p>
+        )}
       </form>
     </section>
   );
