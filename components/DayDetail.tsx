@@ -59,6 +59,8 @@ import { EditTimeEntryAction } from "@/components/EditTimeEntryAction";
 import { DeleteTimeEntryAction } from "@/components/DeleteTimeEntryAction";
 import { AddTimeEntryAction } from "@/components/AddTimeEntryAction";
 import { computeDailyGoalProgress } from "@/lib/domain/daily-goal";
+import { ink, tint } from "@/lib/ui/colorful";
+import { StatCard } from "@/components/ui/StatCard";
 // Ticket 195: reuses the SAME union-of-overlapping-intervals aggregation
 // (Ticket 086) the server side already uses for every authoritative
 // breakdown (getBreakdown()/export/team-times/analytics) — this
@@ -403,6 +405,8 @@ export function DayDetail({
     );
   }
 
+  const runningEntry = entries.find((entry) => entry.endTime === null);
+  const projectNameById = new Map((projects ?? []).map((project) => [project.id, project.name]));
   const currentBreakdown = hasRunningEntry
     ? recomputeBreakdown(initialBreakdown.day, entries, liveNowMs)
     : breakdown;
@@ -423,9 +427,14 @@ export function DayDetail({
       {/* Hero: Automatikzeit gesamt is the one optically dominant number
           (Ticket 033 AK) — Projektzeit/Nicht-zugeordnet drop to a small
           caption row underneath instead of two equal-weight tiles. */}
-      <section className="flex flex-col gap-1">
-        <p className="text-xs font-medium tracking-wide text-foreground/60 uppercase">
-          {t(lang, dayDetail.totalAutomaticTime)}
+      <section className="flex flex-col gap-1 rounded-2xl p-5 sm:p-6" style={{ background: tint("--brand", 12) }}>
+        <p className="flex items-center gap-2 text-sm" style={{ color: ink("--brand") }}>
+          {runningEntry && (
+            <span aria-hidden="true" className="inline-block size-2 animate-pulse rounded-full bg-success" />
+          )}
+          {runningEntry
+            ? t(lang, dayDetail.runningSince).replace("{t}", formatTime(runningEntry.startTime, locale, timeFormat))
+            : t(lang, dayDetail.totalAutomaticTime)}
         </p>
         <p className="font-mono text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
           {formatDuration(currentBreakdown.totalSeconds, locale)}
@@ -446,10 +455,11 @@ export function DayDetail({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(goalProgress.ratio * 100)}
-              className="h-1.5 w-full overflow-hidden rounded-full bg-line"
+              className="h-2 w-full overflow-hidden rounded-full"
+              style={{ background: tint("--brand", 30) }}
             >
               <div
-                className="h-full rounded-full bg-chart-standard"
+                className="h-full rounded-full bg-brand"
                 style={{ width: `${goalProgress.ratio * 100}%` }}
               />
             </div>
@@ -466,7 +476,7 @@ export function DayDetail({
             progress bar). Rendered whether or not a goal is set — this is
             an independent comparison, not a variant of the goal feature. */}
         {weekComparison && (
-          <p className="mt-1 text-xs text-foreground/50">
+          <p className="mt-2 w-fit rounded-full px-3 py-1 text-xs" style={{ background: tint("--brand", 24), color: ink("--brand") }}>
             {weekComparisonLabel(
               lang,
               weekComparison.trend,
@@ -475,19 +485,16 @@ export function DayDetail({
             )}
           </p>
         )}
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5">
-          <SecondaryStat
-            swatchClassName="bg-chart-project"
-            label={t(lang, dayDetail.projectTime)}
-            value={formatDuration(currentBreakdown.projectSeconds, locale)}
-          />
-          <SecondaryStat
-            swatchClassName="bg-chart-standard"
-            label={t(lang, dayDetail.unassignedTime)}
-            value={formatDuration(currentBreakdown.unassignedSeconds, locale)}
-          />
-        </div>
       </section>
+
+      {/* Colourful layout: the three secondary figures as tinted cards —
+          same colour meaning everywhere (orange = project, blue =
+          unassigned). */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard token="--chart-project" swatch label={t(lang, dayDetail.projectTime)} value={formatDuration(currentBreakdown.projectSeconds, locale)} />
+        <StatCard token="--chart-standard" swatch label={t(lang, dayDetail.unassignedShort)} value={formatDuration(currentBreakdown.unassignedSeconds, locale)} />
+        <StatCard token="--success" label={t(lang, dayDetail.pauses)} value={formatDuration(currentBreakdown.pauseSeconds, locale)} />
+      </div>
 
       {/* Visual day timeline (Ticket 033 AK): every entry as a horizontal
           segment positioned/sized proportionally to real elapsed time, not
@@ -569,9 +576,23 @@ export function DayDetail({
           {timeline
             .filter((segment): segment is EntrySegment => segment.type === "entry")
             .map((segment) => (
-              <li key={segment.key} className="flex flex-col gap-1.5 py-2.5 text-sm">
+              <li key={segment.key} className="flex flex-col gap-1.5 py-3 text-sm">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="flex items-center gap-2">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <EntryTile
+                      kind={segment.kind}
+                      colorHex={projectColors[segment.entry.projectId]}
+                      projectName={projectNameById.get(segment.entry.projectId)}
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate font-medium">
+                        {segment.kind === "project"
+                          ? projectNameById.get(segment.entry.projectId) ?? t(lang, dayDetail.projectTime)
+                          : segment.kind === "pause"
+                            ? t(lang, dayDetail.pauseTime)
+                            : t(lang, dayDetail.unassignedShort)}
+                      </span>
+                  <span className="flex items-center gap-2 text-xs text-text-secondary">
                     {/* --line is a light hairline token — plenty visible as a
                         wide timeline fill above, but nearly invisible as an
                         8px dot on --background. The neutral border (already
@@ -579,16 +600,6 @@ export function DayDetail({
                         throughout this codebase) keeps the pause dot readable
                         as "a third, distinct marker" without introducing a
                         new named color. */}
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 shrink-0 rounded-full border border-foreground/15"
-                      style={{
-                        backgroundColor: segmentColorVar(
-                          segment.kind,
-                          projectColors[segment.entry.projectId],
-                        ),
-                      }}
-                    />
                     <span className="font-mono tabular-nums">
                       {formatTime(segment.entry.startTime, locale, timeFormat)} –{" "}
                       {segment.entry.endTime
@@ -596,11 +607,13 @@ export function DayDetail({
                         : t(lang, dayDetail.running)}
                     </span>
                   </span>
-                  <span className="font-mono tabular-nums text-text-secondary">
+                    </span>
+                  </span>
+                  <span className="font-mono tabular-nums">
                     {formatDuration((segment.endMs - segment.startMs) / 1000, locale)}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-start gap-3 pl-4">
+                <div className="flex flex-wrap items-start gap-3 pl-[52px]">
                   {/* Ticket 034: the "Jetzt zuordnen" action, one per
                       unassigned (kind "auto" — see this file's own top
                       comment: unassigned currently equals all automatic
@@ -651,20 +664,16 @@ export function DayDetail({
   );
 }
 
-function SecondaryStat({
-  swatchClassName,
-  label,
-  value,
-}: {
-  swatchClassName: string;
-  label: string;
-  value: string;
-}) {
+// Coloured square in front of each entry (colourful layout): the project's
+// initial on a tint of its colour, "?" for unassigned time, "II" for pauses.
+function EntryTile({ kind, colorHex, projectName }: { kind: SegmentKind; colorHex?: string; projectName?: string }) {
+  const base = segmentColorVar(kind, colorHex);
+  const background = kind === "pause" ? "var(--paper)" : `color-mix(in srgb, ${base} 18%, var(--surface))`;
+  const color = kind === "pause" ? "var(--text-secondary)" : `color-mix(in srgb, ${base} 75%, var(--foreground))`;
+  const label = kind === "project" ? (projectName?.trim().charAt(0).toUpperCase() || "P") : kind === "pause" ? "II" : "?";
   return (
-    <span className="flex items-center gap-1.5 text-sm text-text-secondary">
-      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${swatchClassName}`} />
+    <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold" style={{ background, color }}>
       {label}
-      <span className="font-mono tabular-nums text-foreground">{value}</span>
     </span>
   );
 }

@@ -18,16 +18,10 @@ import {
 import { formatDuration } from "@/lib/format";
 import { history, historyWeekdayAbbreviations, t, type Lang } from "@/lib/i18n";
 
-export const chipBase =
-  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors duration-150";
-export const chipIdle = "border-line text-text-secondary hover:border-foreground/30 hover:text-foreground";
-export const chipActive = "border-brand bg-brand text-white";
-// For the native <select>: a white-on-brand fill would also colour the
-// browser's option list, so the active select uses the soft brand tint.
-export const chipSelected = "border-brand bg-brand-soft text-brand";
+import { ink, tint } from "@/lib/ui/colorful";
+import { StatCard } from "@/components/ui/StatCard";
 
-const tint = (token: string, percent: number) => `color-mix(in srgb, var(${token}) ${percent}%, var(--surface))`;
-const ink = (token: string) => `color-mix(in srgb, var(${token}) 75%, var(--foreground))`;
+export { chipActive, chipBase, chipIdle, chipSelected } from "@/lib/ui/colorful";
 
 function heatBackground(level: number): string {
   return ["var(--paper)", tint("--brand", 22), tint("--brand", 40), tint("--brand", 66), "var(--brand)"][level];
@@ -96,25 +90,16 @@ export function HistoryHero({
 }
 
 export function HistoryStatCards({ overview, locale, lang }: { overview: HistoryOverview; locale: string; lang: Lang }) {
-  const cards = [
-    { token: "--success", label: t(lang, history.averagePerWorkday), value: formatDuration(overview.averageSecondsPerActiveDay, locale) },
-    {
-      token: "--warning",
-      label: t(lang, history.longestDay),
-      value: overview.longestDay ? formatDuration(overview.longestDay.seconds, locale) : "–",
-      sub: overview.longestDay ? dayLabel(overview.longestDay.day, locale, { weekday: "short", day: "numeric", month: "short" }) : undefined,
-    },
-    { token: "--chart-standard", label: t(lang, history.unassignedShare), value: `${Math.round(overview.unassignedShare * 100)} %` },
-  ];
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      {cards.map((card) => (
-        <div key={card.label} className="rounded-xl px-4 py-3" style={{ background: tint(card.token, 14) }}>
-          <p className="text-xs" style={{ color: ink(card.token) }}>{card.label}</p>
-          <p className="mt-0.5 font-mono text-xl font-semibold tabular-nums">{card.value}</p>
-          {card.sub && <p className="text-xs" style={{ color: ink(card.token) }}>{card.sub}</p>}
-        </div>
-      ))}
+      <StatCard token="--success" label={t(lang, history.averagePerWorkday)} value={formatDuration(overview.averageSecondsPerActiveDay, locale)} />
+      <StatCard
+        token="--warning"
+        label={t(lang, history.longestDay)}
+        value={overview.longestDay ? formatDuration(overview.longestDay.seconds, locale) : "–"}
+        caption={overview.longestDay ? dayLabel(overview.longestDay.day, locale, { weekday: "short", day: "numeric", month: "short" }) : undefined}
+      />
+      <StatCard token="--chart-standard" label={t(lang, history.unassignedShare)} value={`${Math.round(overview.unassignedShare * 100)} %`} />
     </div>
   );
 }
