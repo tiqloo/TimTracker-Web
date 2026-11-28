@@ -905,6 +905,10 @@ export const support = {
   // Cases: "gleiche truncate-Regel wie in der Nav").
   greetingSuffix: { de: ", wobei können wir dir helfen?", en: ", how can we help you?" },
   requestTitle: { de: "Neue Anfrage", en: "New Request" },
+  // Colourful layout (#61).
+  searchHelp: { de: "Hilfe durchsuchen", en: "Search help" },
+  helpcenterTileBody: { de: "Antworten auf häufige Fragen", en: "Answers to common questions" },
+  changelogTileBody: { de: "Was ist neu in Tiqloo", en: "What's new in Tiqloo" },
   requestLabel: { de: "Beschreibe dein Anliegen", en: "Describe your request" },
   requestPlaceholder: { de: "Wobei brauchst du Hilfe?", en: "What do you need help with?" },
   requestSubmit: { de: "Anfrage per E-Mail senden", en: "Send Request via Email" },
