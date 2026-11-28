@@ -1,5 +1,7 @@
 import type { SubscriptionStatus } from "@/lib/domain/subscription";
+import { canManageInBillingPortal } from "@/lib/domain/subscription";
 import { ManageSubscriptionButton } from "@/components/ManageSubscriptionButton";
+import { StartCheckoutButton } from "@/components/StartCheckoutButton";
 import { accessGate, t, type Lang } from "@/lib/i18n";
 
 // Shared "no access" screen for Heute/Historie/Projekte — replaces four
@@ -37,7 +39,14 @@ export function AccessGate({
           </p>
         )}
         <div className="mt-4">
-          <ManageSubscriptionButton lang={lang} />
+          {/* GitHub #69: same rule as the billing page (#54) — only a
+              paying subscription has a Stripe customer for the portal;
+              everyone else (canceled, expired trial, none) starts checkout. */}
+          {canManageInBillingPortal({ status }) ? (
+            <ManageSubscriptionButton lang={lang} />
+          ) : (
+            <StartCheckoutButton lang={lang} />
+          )}
         </div>
       </div>
     </div>

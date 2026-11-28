@@ -27,3 +27,9 @@ test("billing portal is offered only for an active subscription", () => {
     assert.equal(canManageInBillingPortal({ status, currentPeriodEnd: null }), false);
   }
 });
+
+// GitHub #69: the access gate only has the status.
+test("#69: canManageInBillingPortal works with the status alone", () => {
+  assert.equal(canManageInBillingPortal({ status: "active" }), true);
+  assert.equal(canManageInBillingPortal({ status: "canceled" }), false);
+});
