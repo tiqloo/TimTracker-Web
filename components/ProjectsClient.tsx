@@ -62,16 +62,6 @@ const errorClass = errorMessageClass;
 
 const warningClass = "text-sm text-amber-700 dark:text-amber-400";
 
-function ColorSwatch({ colorHex }: { colorHex: string }) {
-  return (
-    <span
-      className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-line"
-      style={{ backgroundColor: `#${colorHex}` }}
-      aria-hidden
-    />
-  );
-}
-
 function ColorPicker({
   name,
   value,
@@ -217,7 +207,7 @@ export function ProjectsClient({
             {active.length === 0 ? (
               <p className="text-sm text-foreground/60">{t(lang, i18nProjects.noSearchResults)}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-line border-t border-line">
+              <ul className="grid gap-3 sm:grid-cols-2">
                 {active.map((project) => (
                   <ProjectRow
                     key={project.id}
@@ -240,7 +230,7 @@ export function ProjectsClient({
           <h2 className="text-sm font-medium text-foreground/70">
             {t(lang, i18nProjects.archivedProjects)}
           </h2>
-          <ul className="flex flex-col divide-y divide-line border-t border-line opacity-60">
+          <ul className="grid gap-3 opacity-70 sm:grid-cols-2">
             {archived.map((project) => (
               <ProjectRow
                 key={project.id}
@@ -493,7 +483,7 @@ function ProjectRow({
 
   if (editing) {
     return (
-      <li className="py-3">
+      <li className="rounded-xl border border-line bg-surface p-4 sm:col-span-2">
         <EditProjectForm
           project={project}
           allProjects={allProjects}
@@ -521,10 +511,13 @@ function ProjectRow({
     // visual weight. `focus-within` on the actions wrapper (no `group-`
     // prefix needed — the buttons themselves are the focus target) covers
     // keyboard navigation independent of pointer hover.
-    <li className="group flex flex-col gap-2 py-3">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <ColorSwatch colorHex={project.colorHex} />
+    // Colourful layout (#61): each project is a card with its coloured
+    // initial tile, like the entry rows on "Heute" and the project rows on
+    // "Auswertung".
+    <li className="group flex flex-col gap-2 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-foreground/20">
+      <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <ProjectTile name={project.name} colorHex={project.colorHex} />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">
               {project.name}
@@ -545,7 +538,7 @@ function ProjectRow({
           </div>
         </div>
         {canManageProjects && (
-          <div className="flex shrink-0 gap-1 opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          <div className="-ml-2 flex flex-wrap gap-1 opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
             <button type="button" onClick={() => setEditing(true)} className={rowActionButtonClass}>
               {t(lang, i18nProjects.edit)}
             </button>
@@ -817,5 +810,22 @@ function EditProjectForm({
         </button>
       </div>
     </form>
+  );
+}
+
+// Colourful layout (#61): coloured initial tile, same look as EntryTile in
+// DayDetail and the rows in HistoryProjectDistribution.
+function ProjectTile({ name, colorHex }: { name: string; colorHex: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold"
+      style={{
+        background: `color-mix(in srgb, #${colorHex} 18%, var(--surface))`,
+        color: `color-mix(in srgb, #${colorHex} 75%, var(--foreground))`,
+      }}
+    >
+      {name.trim().charAt(0).toUpperCase() || "P"}
+    </span>
   );
 }

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/PageHeader";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getRepositories } from "@/lib/application/server";
@@ -56,8 +57,12 @@ export default async function ProjectsPage() {
   const canManageProjects = role === "owner" || role === "admin";
 
   return (
-    <main className="flex animate-content-fade-in flex-col gap-8 py-8">
-      <h1 className="text-[34px] font-semibold tracking-tight">{t(lang, i18nProjects.pageTitle)}</h1>
+    <main className="flex animate-content-fade-in flex-col gap-6 py-8">
+      {/* Colourful layout (#61): shared PageHeader with project counts. */}
+      <PageHeader
+        title={t(lang, i18nProjects.pageTitle)}
+        subtitle={`${projects.filter((project) => !project.isArchived).length} ${t(lang, i18nProjects.activeShort)} · ${projects.filter((project) => project.isArchived).length} ${t(lang, i18nProjects.archivedShort)}`}
+      />
       <ProjectsClient initialProjects={projects} canManageProjects={canManageProjects} workspaceId={workspaceId} lang={lang} />
     </main>
   );
