@@ -170,6 +170,10 @@ export const dayDetail = {
   pauseTime: { de: "Pause", en: "Pause" },
   entries: { de: "Einträge", en: "Entries" },
   running: { de: "läuft", en: "running" },
+  // Colourful "Heute" layout (follow-up of GitHub #59).
+  runningSince: { de: "läuft seit {t}", en: "running since {t}" },
+  unassignedShort: { de: "Nicht zugeordnet", en: "Unassigned" },
+  pauses: { de: "Pausen", en: "Breaks" },
   // Ticket 044: hero-number progress add-on, only rendered when a daily
   // goal is set (lib/domain/daily-goal.ts#computeDailyGoalProgress). Short
   // aria-label for the progress bar itself — the "X von Y"/"X of Y" text

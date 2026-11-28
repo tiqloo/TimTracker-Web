@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { languageCodeToLocale } from "@/lib/domain/language";
 import { headers } from "next/headers";
 import { getRepositories } from "@/lib/application/server";
 import { getTodayBreakdown, getTodayEntries, getWeekComparison } from "@/lib/application/dashboard";
@@ -101,12 +103,20 @@ export default async function TodayPage() {
           repo's "keep it simple" convention for dashboard chrome (the
           public homepage's Hero is the one heading that DOES need
           responsive sizing, see app/page.tsx). */}
-      <div>
-        <p className="mb-2 text-xs font-semibold tracking-[0.16em] text-brand uppercase">Übersicht</p>
-        <h1 className="text-[34px] font-semibold tracking-[-0.035em] sm:text-[40px]">{t(lang, today.pageTitle)}</h1>
-      </div>
+      {/* Colourful layout (follow-up of GitHub #59): shared PageHeader with
+          the date as context line; DayDetail brings its own hero card. */}
+      <PageHeader
+        title={t(lang, today.pageTitle)}
+        subtitle={new Date(`${breakdown.day}T00:00:00Z`).toLocaleDateString(languageCodeToLocale(lang), {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        })}
+      />
 
-      <section className="rounded-2xl border border-line/90 bg-surface p-5 shadow-[0_18px_50px_-36px_rgba(24,24,23,0.35)] sm:p-8">
+      <section className="flex flex-col gap-5">
         <DayDetail
           key={entriesVersion}
           breakdown={breakdown}
