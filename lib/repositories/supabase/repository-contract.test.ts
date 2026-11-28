@@ -33,6 +33,7 @@ function queryClient(result: QueryResult): FakeClient {
     is: (...args: unknown[]) => record("is", ...args),
     eq: (...args: unknown[]) => record("eq", ...args),
     order: (...args: unknown[]) => record("order", ...args),
+    limit: (...args: unknown[]) => record("limit", ...args),
     range: async (...args: unknown[]) => {
       calls.push({ method: "range", args });
       return result;
@@ -418,4 +419,26 @@ test("subscription read maps no visible row to none and preserves backend errors
     createSupabaseSubscriptionRepository(failed.client).getCurrent(),
     (error: unknown) => error === backendError,
   );
+});
+
+// GitHub #67
+test("latest automatic entry: one newest non-deleted automatic row of the active workspace", async () => {
+  const fake = queryClient({
+    data: {
+      id: "e1", project_id: "p1", day: "2026-11-27T00:00:00+00:00", start_time: "2026-11-27T07:48:00Z",
+      end_time: "2026-11-27T17:04:00Z", source: "automatic", note: null, updated_at: "2026-11-27T17:04:00Z",
+    },
+    error: null,
+  });
+  const entry = await createSupabaseTimeEntriesRepository(fake.client, activeWorkspaceId, activeWorkspaceTimeZone).getLatestAutomatic();
+  assert.equal(entry?.day, "2026-11-27");
+  assert.deepEqual(methodCalls(fake.calls, "eq"), [["workspace_id", "ws-1"], ["source", "automatic"]]);
+  assert.deepEqual(methodCalls(fake.calls, "is"), [["deleted_at", null]]);
+  assert.deepEqual(methodCalls(fake.calls, "order"), [["start_time", { ascending: false }], ["id", { ascending: false }]]);
+  assert.deepEqual(methodCalls(fake.calls, "limit"), [[1]]);
+});
+
+test("latest automatic entry: null for an account without automatic entries", async () => {
+  const fake = queryClient({ data: null, error: null });
+  assert.equal(await createSupabaseTimeEntriesRepository(fake.client, activeWorkspaceId, activeWorkspaceTimeZone).getLatestAutomatic(), null);
 });

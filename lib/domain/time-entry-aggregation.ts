@@ -84,6 +84,25 @@ export function settleStaleRunningEntry(entry: TimeEntry, now: Date, timeZone: s
   return { ...entry, endTime: new Date(endMs).toISOString() };
 }
 
+// GitHub #67: the moment the Mac app was last seen working on an entry —
+// its end time, or (still open) its last sign of life. Used by the empty
+// "Heute" state ("Letzte automatische Erfassung: gestern, 18:04").
+export function lastActivityAt(entry: TimeEntry): string {
+  return entry.endTime ?? new Date(lastSignOfLifeMs(entry)).toISOString();
+}
+
+export type ActivityDay = { kind: "today" } | { kind: "yesterday" } | { kind: "earlier"; day: string };
+
+// Relative day of an instant, compared in the workspace timezone (not the
+// browser's), so "gestern" matches the day boundaries every sum uses.
+export function relativeActivityDay(atIso: string, now: Date, timeZone: string = PRODUCT_TIME_ZONE): ActivityDay {
+  const day = calendarDayInTimeZone(new Date(atIso), timeZone);
+  const today = calendarDayInTimeZone(now, timeZone);
+  if (day >= today) return { kind: "today" };
+  if (nextIsoDay(day) === today) return { kind: "yesterday" };
+  return { kind: "earlier", day };
+}
+
 export function settleStaleRunningEntries(entries: TimeEntry[], now: Date, timeZone: string = PRODUCT_TIME_ZONE): TimeEntry[] {
   return entries.map((entry) => settleStaleRunningEntry(entry, now, timeZone));
 }

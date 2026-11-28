@@ -9,6 +9,8 @@ import {
   isEntryLive,
   settleStaleRunningEntry,
   RUNNING_ENTRY_STALE_AFTER_MS,
+  lastActivityAt,
+  relativeActivityDay,
 } from "./time-entry-aggregation.ts";
 import type { TimeEntry } from "./time-entry.ts";
 
@@ -258,4 +260,27 @@ test("#53: daily breakdowns use the same rule", () => {
   const entry = openEntry("2026-11-27T06:48:20Z", "2026-11-27T06:50:44Z");
   const [breakdown] = buildDailyBreakdowns([entry], new Date("2026-11-27T19:00:00Z"), "Europe/Berlin");
   assert.equal(breakdown.totalSeconds, 144);
+});
+
+// GitHub #67: "Letzte automatische Erfassung" in the empty "Heute" state.
+test("#67: lastActivityAt uses the end time of a closed entry", () => {
+  const closed = { ...openEntry("2026-11-27T07:48:00Z", "2026-11-27T07:50:00Z"), endTime: "2026-11-27T17:04:00Z" };
+  assert.equal(lastActivityAt(closed), "2026-11-27T17:04:00Z");
+});
+
+test("#67: lastActivityAt uses the last sign of life of an open entry", () => {
+  assert.equal(lastActivityAt(openEntry("2026-11-27T07:48:00Z", "2026-11-27T07:50:44Z")), "2026-11-27T07:50:44.000Z");
+});
+
+test("#67: lastActivityAt never goes before the start (beta.1 without heartbeat)", () => {
+  assert.equal(lastActivityAt(openEntry("2026-11-27T07:48:00Z", "2026-11-27T07:00:00Z")), "2026-11-27T07:48:00.000Z");
+});
+
+test("#67: relativeActivityDay compares calendar days in the workspace timezone", () => {
+  const now = new Date("2026-11-28T08:00:00Z");
+  assert.deepEqual(relativeActivityDay("2026-11-28T06:30:00Z", now, "Europe/Berlin"), { kind: "today" });
+  assert.deepEqual(relativeActivityDay("2026-11-27T17:04:00Z", now, "Europe/Berlin"), { kind: "yesterday" });
+  // 23:30 UTC on the 27th is already the 28th in Berlin.
+  assert.deepEqual(relativeActivityDay("2026-11-27T23:30:00Z", now, "Europe/Berlin"), { kind: "today" });
+  assert.deepEqual(relativeActivityDay("2026-11-20T10:00:00Z", now, "Europe/Berlin"), { kind: "earlier", day: "2026-11-20" });
 });

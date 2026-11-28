@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { languageCodeToLocale } from "@/lib/domain/language";
 import { headers } from "next/headers";
 import { getRepositories } from "@/lib/application/server";
-import { getTodayBreakdown, getTodayEntries, getWeekComparison } from "@/lib/application/dashboard";
+import { getLastAutomaticActivity, getTodayBreakdown, getTodayEntries, getWeekComparison } from "@/lib/application/dashboard";
 import { getSubscriptionStatus } from "@/lib/application/billing";
 import { getEffectiveLanguageCode } from "@/lib/application/language";
 import { getDailyGoalHours } from "@/lib/application/daily-goal";
@@ -77,7 +77,12 @@ export default async function TodayPage() {
   // .totalSeconds) as its comparison point, so it runs after the
   // Promise.all above rather than inside it — one extra getHistory() call
   // (reused, no new repository method) for the current week's prior days.
-  const weekComparison = await getWeekComparison(repos, breakdown.day, breakdown.totalSeconds, weekStart);
+  // GitHub #67: the "last automatic tracking" hint is only shown on an
+  // empty day, so the extra one-row read runs only then.
+  const [weekComparison, lastAutomaticActivity] = await Promise.all([
+    getWeekComparison(repos, breakdown.day, breakdown.totalSeconds, weekStart),
+    entries.length === 0 ? getLastAutomaticActivity(repos) : Promise.resolve(null),
+  ]);
   const nowMs = currentTimeMs();
   const entriesVersion = entries
     .map((entry) => `${entry.id}:${entry.updatedAt}:${entry.endTime ?? "running"}`)
@@ -129,11 +134,12 @@ export default async function TodayPage() {
           projectColors={projectColors}
           dailyGoalHours={dailyGoalHours}
           weekComparison={weekComparison}
+          lastAutomaticActivity={lastAutomaticActivity}
         />
       </section>
 
       <Link href="/dashboard/history" className="w-fit text-sm font-medium text-brand hover:underline">
-        {t(lang, today.goToHistory)} →
+        {t(lang, today.goToHistory)}
       </Link>
     </main>
   );
