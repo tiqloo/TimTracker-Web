@@ -21,11 +21,25 @@ export function HistoryProjectDistribution({ totals, locale, lang }: { totals: P
         </div>
         <ul className="grid gap-2.5">
           {totals.map((project) => (
-            <li key={project.id} className="flex items-center gap-3 text-sm">
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: `#${project.colorHex}` }} />
-              <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
-              <span className="font-mono tabular-nums text-text-secondary">{formatDuration(project.seconds, locale)}</span>
-              <span className="w-11 text-right font-mono text-xs tabular-nums text-text-secondary">{Math.round(project.percentage * 100)}%</span>
+            // Colourful layout (#61): same tile + bar + value row as the other tabs.
+            <li key={project.id} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+              <span
+                aria-hidden="true"
+                className="flex size-9 items-center justify-center rounded-xl text-sm font-semibold"
+                style={{ background: `color-mix(in srgb, #${project.colorHex} 18%, var(--surface))`, color: `color-mix(in srgb, #${project.colorHex} 75%, var(--foreground))` }}
+              >
+                {project.name.trim().charAt(0).toUpperCase()}
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-medium">{project.name}</span>
+                  <span className="font-mono text-xs tabular-nums text-text-secondary">{formatDuration(project.seconds, locale)}</span>
+                </span>
+                <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-paper">
+                  <span className="block h-full rounded-full" style={{ width: `${project.percentage * 100}%`, background: `#${project.colorHex}` }} />
+                </span>
+              </span>
+              <span className="w-11 text-right font-mono text-xs tabular-nums">{Math.round(project.percentage * 100)}%</span>
             </li>
           ))}
         </ul>

@@ -13,6 +13,7 @@ export function HistoryProjectSelect({
   archivedProjects,
   labels,
   className,
+  basePath = "/dashboard/history",
 }: {
   from: string;
   to: string;
@@ -21,6 +22,7 @@ export function HistoryProjectSelect({
   archivedProjects: Pick<Project, "id" | "name">[];
   labels: { allProjects: string; active: string; archived: string; archivedSuffix: string; project: string };
   className?: string;
+  basePath?: string;
 }) {
   const router = useRouter();
 
@@ -31,7 +33,7 @@ export function HistoryProjectSelect({
       onChange={(event) => {
         const query = new URLSearchParams({ from, to });
         if (event.target.value) query.set("project", event.target.value);
-        router.push(`/dashboard/history?${query.toString()}`);
+        router.push(`${basePath}?${query.toString()}`);
       }}
       className={className}
     >

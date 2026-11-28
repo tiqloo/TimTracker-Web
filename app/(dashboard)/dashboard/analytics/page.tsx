@@ -5,8 +5,10 @@ import { AccessGate } from "@/components/AccessGate";
 import { HistoryChart } from "@/components/HistoryChart";
 import { HistoryDateRangePicker } from "@/components/HistoryDateRangePicker";
 import { HistoryProjectDistribution } from "@/components/HistoryProjectDistribution";
-import { HistorySummaryCards } from "@/components/HistorySummaryCards";
-import { HistoryWorkCalendar } from "@/components/HistoryWorkCalendar";
+import { HistoryProjectSelect } from "@/components/history/HistoryProjectSelect";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatCard } from "@/components/ui/StatCard";
+import { chipActive, chipBase, chipIdle, chipSelected } from "@/lib/ui/colorful";
 import { getSubscriptionStatus } from "@/lib/application/billing";
 import { getEntriesForRange, getHistory, isoToday } from "@/lib/application/dashboard";
 import { getEffectiveLanguageCode } from "@/lib/application/language";
@@ -15,7 +17,7 @@ import { getActiveWorkspaceTimeZone, getActiveWorkspaceWeekStart } from "@/lib/a
 import { languageCodeToLocale } from "@/lib/domain/language";
 import { canUseApp } from "@/lib/domain/subscription";
 import { buildHistorySummary, buildProjectTimeTotals } from "@/lib/domain/history-insights";
-import { addDaysIso, buildChartBars, formatDayLabel, resolveChartGranularity, resolveHistoryRange, startOfMonthIso, startOfWeekIso, startOfYearIso } from "@/lib/format";
+import { addDaysIso, buildChartBars, formatDayLabel, formatDuration, resolveChartGranularity, resolveHistoryRange, startOfMonthIso, startOfWeekIso, startOfYearIso } from "@/lib/format";
 import { history, t, type Translated } from "@/lib/i18n";
 
 function currentTime(): Date { return new Date(); }
@@ -55,36 +57,71 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const granularity = resolveChartGranularity(from, to);
   const chartBars = buildChartBars(breakdowns, from, to, granularity);
   const presets: { label: Translated; from: string; to: string }[] = [
-    { label: history.last30Days, from: addDaysIso(today, -29), to: today },
-    { label: history.thisWeek, from: startOfWeekIso(today, weekStart), to: today },
-    { label: history.thisMonth, from: startOfMonthIso(today), to: today },
-    { label: history.thisYear, from: startOfYearIso(today), to: today },
+    { label: history.last30DaysShort, from: addDaysIso(today, -29), to: today },
+    { label: history.weekShort, from: startOfWeekIso(today, weekStart), to: today },
+    { label: history.monthShort, from: startOfMonthIso(today), to: today },
+    { label: history.yearShort, from: startOfYearIso(today), to: today },
   ];
   const activeProjects = allProjects.filter((project) => !project.isArchived);
 
+  const activePreset = presets.find((preset) => preset.from === from && preset.to === to);
+
   return (
-    <main className="flex animate-content-fade-in flex-col gap-6 py-8">
-      <div>
-        <p className="text-xs font-semibold tracking-[0.16em] text-brand uppercase">Workspace</p>
-        <h1 className="mt-2 text-[34px] font-semibold tracking-tight">{t(lang, history.analyticsTitle)}</h1>
-        <p className="mt-2 text-sm text-text-secondary">{t(lang, history.analyticsDescription)}</p>
+    // Colourful layout (#61): same header, chips and cards as Historie/Heute.
+    <main className="flex animate-content-fade-in flex-col gap-5 py-8">
+      <PageHeader
+        title={t(lang, history.analyticsTitle)}
+        subtitle={<>{t(lang, history.analyticsDescription)} · {formatDayLabel(from, locale)} – {formatDayLabel(to, locale)}{activeProject && ` · ${activeProject.name}`}</>}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        {presets.map((preset) => {
+          const isActive = preset === activePreset;
+          return (
+            <Link
+              key={preset.label.de}
+              href={`/dashboard/analytics?from=${preset.from}&to=${preset.to}${projectQuery}`}
+              aria-current={isActive ? "page" : undefined}
+              className={`${chipBase} ${isActive ? chipActive : chipIdle}`}
+            >
+              {t(lang, preset.label)}
+            </Link>
+          );
+        })}
+        <HistoryDateRangePicker
+          from={from}
+          to={to}
+          projectId={projectId}
+          lang={lang}
+          locale={locale}
+          basePath="/dashboard/analytics"
+          triggerLabel={t(lang, history.periodShort)}
+          active={!activePreset}
+          triggerClassName={`${chipBase} ${chipIdle} data-[active=true]:border-brand data-[active=true]:bg-brand data-[active=true]:text-white`}
+        />
+        <HistoryProjectSelect
+          from={from}
+          to={to}
+          projectId={projectId}
+          basePath="/dashboard/analytics"
+          activeProjects={activeProjects.map(({ id, name }) => ({ id, name }))}
+          archivedProjects={[]}
+          labels={{
+            allProjects: t(lang, history.allProjects),
+            active: t(lang, history.allProjects),
+            archived: "",
+            archivedSuffix: "",
+            project: t(lang, history.project),
+          }}
+          className={`${chipBase} ${projectId ? chipSelected : `${chipIdle} bg-surface`} pr-7`}
+        />
       </div>
 
-      <section className="flex flex-wrap items-end gap-3 rounded-2xl border border-line/80 bg-surface/75 p-4">
-        <nav className="flex flex-wrap gap-1">
-          {presets.map((preset) => <Link key={preset.label.de} href={`/dashboard/analytics?from=${preset.from}&to=${preset.to}${projectQuery}`} className="rounded-lg px-3 py-2 text-sm text-text-secondary hover:bg-paper hover:text-foreground">{t(lang, preset.label)}</Link>)}
-        </nav>
-        <HistoryDateRangePicker from={from} to={to} projectId={projectId} lang={lang} locale={locale} basePath="/dashboard/analytics" />
-        <form action="/dashboard/analytics" className="ml-auto flex items-end gap-2 text-sm">
-          <input type="hidden" name="from" value={from} /><input type="hidden" name="to" value={to} />
-          <label className="flex flex-col gap-1">{t(lang, history.project)}<select name="project" defaultValue={projectId ?? ""} className="rounded-lg border border-line bg-surface px-3 py-2"><option value="">{t(lang, history.allProjects)}</option>{activeProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
-          <button type="submit" className="rounded-lg border border-line bg-surface px-3 py-2">{t(lang, history.apply)}</button>
-        </form>
-      </section>
-
-      <p className="font-mono text-xs tabular-nums text-foreground/50">{formatDayLabel(from, locale)} – {formatDayLabel(to, locale)}{activeProject && ` · ${activeProject.name}`}</p>
-      <HistorySummaryCards summary={summary} locale={locale} lang={lang} />
-      <HistoryWorkCalendar breakdowns={breakdowns} month={to.slice(0, 7)} locale={locale} lang={lang} />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard token="--brand" label={t(lang, history.totalHours)} value={formatDuration(summary.totalSeconds, locale)} />
+        <StatCard token="--success" label={t(lang, history.averagePerDay)} value={formatDuration(summary.averageSecondsPerActiveDay, locale)} />
+        <StatCard token="--warning" label={t(lang, history.projectCount)} value={String(summary.projectCount)} />
+      </div>
       <HistoryChart bars={chartBars} granularity={granularity} lang={lang} activeProjectName={activeProject?.name} activeProjectColor={activeProject?.colorHex} />
       <HistoryProjectDistribution totals={projectTotals} locale={locale} lang={lang} />
     </main>
