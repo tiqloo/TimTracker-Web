@@ -31,9 +31,11 @@ export function StartCheckoutButton({ lang }: { lang: Lang }) {
       // browser is navigating away, and resetting it first would let the
       // button flash back to its enabled state during that navigation.
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t(lang, startCheckoutButton.error),
-      );
+      // GitHub #69: the Edge Function's response text is German-only and
+      // meant for diagnosis, not for users — log it, show the translated
+      // message in the user's language instead.
+      console.error(err);
+      setError(t(lang, startCheckoutButton.error));
       setPending(false);
     }
   }

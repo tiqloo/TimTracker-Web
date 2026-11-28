@@ -36,6 +36,8 @@ export function canUseApp(subscription: Subscription, now: Date = new Date()): b
 // only then can the billing portal be opened. Everyone else (trial, none,
 // expired, ...) has no stripe_customer_id yet and must start checkout —
 // create-portal-session would answer 409 "Kein Stripe-Kunde hinterlegt".
-export function canManageInBillingPortal(subscription: Subscription): boolean {
+// GitHub #69: takes only the status so the access gate (which only gets
+// the status) can apply the same rule as the billing page.
+export function canManageInBillingPortal(subscription: Pick<Subscription, "status">): boolean {
   return subscription.status === "active";
 }

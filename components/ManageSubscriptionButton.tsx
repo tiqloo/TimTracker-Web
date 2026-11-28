@@ -12,9 +12,9 @@
 // phase — create-portal-session is a real Supabase Edge Function that
 // talks to Stripe with a real/test-mode secret key (Ticket 013), neither
 // of which the local stack has configured. What IS verified: the button
-// calls manageSubscription() correctly and surfaces the Edge Function's
-// own error message (e.g. "Function not found" locally) instead of
-// crashing — see the Phase 1e ticket section for the exact local test
+// calls manageSubscription() correctly and shows a translated error
+// instead of crashing (GitHub #69: the Edge Function's own text goes to
+// the console only) — see the Phase 1e ticket section for the exact local test
 // result.
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
@@ -44,9 +44,11 @@ export function ManageSubscriptionButton({ lang }: { lang: Lang }) {
       // browser is navigating away, and resetting it first would let the
       // button flash back to its enabled state during that navigation.
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t(lang, manageSubscriptionButton.error),
-      );
+      // GitHub #69: the Edge Function's response text is German-only and
+      // meant for diagnosis, not for users — log it, show the translated
+      // message in the user's language instead.
+      console.error(err);
+      setError(t(lang, manageSubscriptionButton.error));
       setPending(false);
     }
   }
