@@ -5,7 +5,7 @@ import type { Repositories } from "@/lib/repositories/repositories";
 import type { DailyBreakdown, TimeEntry } from "@/lib/domain/time-entry";
 import { calendarDayInTimeZone, PRODUCT_TIME_ZONE } from "../domain/calendar-day.ts";
 import { ValidationError } from "../domain/application-error.ts";
-import { settleStaleRunningEntries } from "../domain/time-entry-aggregation.ts";
+import { lastActivityAt, relativeActivityDay, settleStaleRunningEntries, type ActivityDay } from "../domain/time-entry-aggregation.ts";
 import { addDaysIso, fromDayAndTimeInput, startOfWeekIso } from "../format.ts";
 import { getActiveWorkspaceTimeZone } from "./workspace.ts";
 import type { WeekStart } from "./workspace.ts";
@@ -75,6 +75,26 @@ export async function getTodayBreakdown(
 ): Promise<DailyBreakdown> {
   const timeZone = await getActiveWorkspaceTimeZone(repos);
   return getBreakdownForDay(repos, isoToday(new Date(), timeZone));
+}
+
+// GitHub #67: "Letzte automatische Erfassung" for the empty "Heute" state.
+// null = the Mac app never tracked anything for this workspace.
+export interface LastAutomaticActivity {
+  at: string;
+  day: ActivityDay;
+}
+
+export async function getLastAutomaticActivity(
+  repos: Repositories,
+  now: Date = new Date(),
+): Promise<LastAutomaticActivity | null> {
+  const [entry, timeZone] = await Promise.all([
+    repos.timeEntries.getLatestAutomatic(),
+    getActiveWorkspaceTimeZone(repos),
+  ]);
+  if (!entry) return null;
+  const at = lastActivityAt(entry);
+  return { at, day: relativeActivityDay(at, now, timeZone) };
 }
 
 export async function getTodayEntries(

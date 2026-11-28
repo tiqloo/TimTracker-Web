@@ -37,6 +37,11 @@ export interface TimeEntriesRepository {
   // callers pass it.
   getForRange(fromDay: string, toDay: string, projectId?: string): Promise<TimeEntry[]>;
   getBreakdown(fromDay: string, toDay: string, projectId?: string): Promise<DailyBreakdown[]>;
+  // GitHub #67: the most recent (by start time) non-deleted automatic
+  // entry of the active workspace, or null for an account the Mac app
+  // never tracked for. One row only — the empty "Heute" state needs just
+  // the moment the app was last active.
+  getLatestAutomatic(): Promise<TimeEntry | null>;
   // Ticket 034 ("Nicht zugeordnete Zeit" -> Projekt zuordnen): reassigns a
   // single time entry to a different project by updating its `project_id`
   // — the only write this repository needed before this ticket was

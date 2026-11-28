@@ -201,6 +201,14 @@ export const dayDetail = {
     de: "Tiqloo erfasst deine Zeit automatisch, sobald du aktiv bist – dafür musst du nichts tun.",
     en: "Tiqloo tracks your time automatically while you're active — there's nothing you need to start yourself.",
   },
+  // GitHub #67: colourful empty "Heute" state.
+  emptyHeroLabel: { de: "Heute · noch keine Zeit erfasst", en: "Today · no time tracked yet" },
+  lastAutomaticActivity: { de: "Letzte automatische Erfassung: {when}", en: "Last automatic tracking: {when}" },
+  activityToday: { de: "heute, {t}", en: "today, {t}" },
+  activityYesterday: { de: "gestern, {t}", en: "yesterday, {t}" },
+  activityEarlier: { de: "{d}, {t}", en: "{d}, {t}" },
+  noAutomaticActivity: { de: "Noch keine automatische Erfassung", en: "No automatic tracking yet" },
+  downloadMacApp: { de: "Mac-App laden", en: "Get the Mac app" },
   noEntriesThisDay: {
     de: "Keine Zeiteinträge für diesen Tag.",
     en: "No time entries for this day.",

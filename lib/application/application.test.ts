@@ -22,6 +22,7 @@ import {
   deleteTimeEntry,
   getBreakdownForDay,
   getEntriesForDay,
+  getLastAutomaticActivity,
   getWeekComparison,
   updateTimeEntry,
 } from "./dashboard.ts";
@@ -266,6 +267,11 @@ function memoryRepositories(overrides: Partial<MemoryState> = {}): {
     },
     timeEntries: {
       async getForDay(day) { record("entries.day", day); return state.entries.filter((entry) => entry.day === day); },
+      async getLatestAutomatic() {
+        record("entries.latestAutomatic");
+        const automatic = state.entries.filter((entry) => entry.source === "automatic");
+        return automatic.sort((a, b) => b.startTime.localeCompare(a.startTime))[0] ?? null;
+      },
       async getForRange(from, to, projectId) {
         record("entries.range", from, to, projectId);
         return state.entries.filter((entry) => entry.day >= from && entry.day <= to && (!projectId || entry.projectId === projectId));
@@ -1811,4 +1817,18 @@ test("personal product mode ignores an organization cookie, hides invitations, a
   } finally {
     Object.assign(productFeatures, resolveProductFeatures("workspace"));
   }
+});
+
+// GitHub #67
+test("#67: getLastAutomaticActivity is null when the Mac app never tracked", async () => {
+  const { repos } = memoryRepositories({ entries: [ENTRY] });
+  assert.equal(await getLastAutomaticActivity(repos, new Date("2026-01-03T08:00:00Z")), null);
+});
+
+test("#67: getLastAutomaticActivity returns the newest automatic entry's last activity", async () => {
+  const older: TimeEntry = { ...ENTRY, id: "a1", source: "automatic", startTime: "2026-01-01T08:00:00Z", endTime: "2026-01-01T16:00:00Z", day: "2026-01-01" };
+  const newer: TimeEntry = { ...ENTRY, id: "a2", source: "automatic", startTime: "2026-01-02T08:00:00Z", endTime: "2026-01-02T17:04:00Z" };
+  const { repos } = memoryRepositories({ entries: [older, newer, ENTRY] });
+  const result = await getLastAutomaticActivity(repos, new Date("2026-01-03T08:00:00Z"));
+  assert.deepEqual(result, { at: "2026-01-02T17:04:00Z", day: { kind: "yesterday" } });
 });

@@ -52,7 +52,8 @@ import type { Project } from "@/lib/domain/project";
 import { languageCodeToLocale } from "@/lib/domain/language";
 import { getRepositories } from "@/lib/application/client";
 import { listProjects } from "@/lib/application/projects";
-import type { WeekComparison } from "@/lib/application/dashboard";
+import type { LastAutomaticActivity, WeekComparison } from "@/lib/application/dashboard";
+import Link from "next/link";
 import type { WorkspaceTimeFormat } from "@/lib/application/workspace";
 import { AssignTimeAction } from "@/components/AssignTimeAction";
 import { EditTimeEntryAction } from "@/components/EditTimeEntryAction";
@@ -237,6 +238,7 @@ export function DayDetail({
   projectColors,
   dailyGoalHours,
   weekComparison,
+  lastAutomaticActivity,
 }: {
   breakdown: DailyBreakdown;
   entries: TimeEntry[];
@@ -277,6 +279,10 @@ export function DayDetail({
   // days, or a brand-new account) — DayDetail then renders no hint at all
   // rather than a misleading 0%/empty comparison.
   weekComparison?: WeekComparison | null;
+  // GitHub #67: only "Heute" passes this (undefined elsewhere). When set,
+  // an empty day renders the colourful status hero instead of the plain
+  // two-line card; null = the Mac app never tracked for this workspace.
+  lastAutomaticActivity?: LastAutomaticActivity | null;
 }) {
   // Ticket 034: local, client-side copies of the server-fetched initial
   // props — updated in place after a successful assign (see
@@ -382,6 +388,41 @@ export function DayDetail({
   // returns a 0-ratio (not NaN/an error) for totalSeconds=0 if this branch
   // is ever removed later — nothing here relies on entries.length===0 to
   // avoid a crash, it's a pure display choice.
+  if (entries.length === 0 && lastAutomaticActivity !== undefined) {
+    return (
+      <div className="flex flex-col gap-3">
+        <section className="flex flex-col gap-1 rounded-2xl p-5 sm:p-6" style={{ background: tint("--brand", 12) }}>
+          <p className="text-sm" style={{ color: ink("--brand") }}>{t(lang, dayDetail.emptyHeroLabel)}</p>
+          <p className="font-mono text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
+            {formatDuration(0, locale)}
+          </p>
+          {lastAutomaticActivity ? (
+            <p className="mt-2 w-fit rounded-full px-3 py-1 text-xs" style={{ background: tint("--brand", 24), color: ink("--brand") }}>
+              {t(lang, dayDetail.lastAutomaticActivity).replace("{when}", lastActivityLabel(lastAutomaticActivity, lang, locale, timeFormat))}
+            </p>
+          ) : (
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-xs" style={{ color: ink("--brand") }}>
+              <span className="rounded-full px-3 py-1" style={{ background: tint("--brand", 24) }}>{t(lang, dayDetail.noAutomaticActivity)}</span>
+              <Link href="/download" className="rounded-full bg-brand px-3 py-1 font-medium text-white transition-opacity hover:opacity-90">
+                {t(lang, dayDetail.downloadMacApp)}
+              </Link>
+            </p>
+          )}
+          <p className="mt-3 max-w-prose text-sm text-text-secondary">{emptyMessageDetail}</p>
+        </section>
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <AddTimeEntryAction
+            day={initialBreakdown.day}
+            projects={projects}
+            projectsError={projectsError}
+            lang={lang}
+            onCreated={handleCreated}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (entries.length === 0) {
     return (
       <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
@@ -676,4 +717,15 @@ function EntryTile({ kind, colorHex, projectName }: { kind: SegmentKind; colorHe
       {label}
     </span>
   );
+}
+
+// GitHub #67: "gestern, 18:04" — the relative day was already resolved in
+// the workspace timezone by getLastAutomaticActivity; the clock time uses
+// the same browser-local formatTime as every other time on this page.
+function lastActivityLabel(activity: LastAutomaticActivity, lang: Lang, locale: string, timeFormat: WorkspaceTimeFormat): string {
+  const time = formatTime(activity.at, locale, timeFormat);
+  if (activity.day.kind === "today") return t(lang, dayDetail.activityToday).replace("{t}", time);
+  if (activity.day.kind === "yesterday") return t(lang, dayDetail.activityYesterday).replace("{t}", time);
+  const date = new Date(`${activity.day.day}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  return t(lang, dayDetail.activityEarlier).replace("{d}", date).replace("{t}", time);
 }

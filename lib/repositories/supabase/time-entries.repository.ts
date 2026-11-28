@@ -114,6 +114,24 @@ export function createSupabaseTimeEntriesRepository(
       return fetchRange(client, workspaceId, fromDay, toDay, projectId);
     },
 
+    // GitHub #67: single row, newest start first; `id` as tie-breaker
+    // keeps the result deterministic for entries with equal start times.
+    async getLatestAutomatic() {
+      const workspaceId = await getActiveWorkspaceId();
+      const { data, error } = await client
+        .from("time_entries")
+        .select(TIME_ENTRY_COLUMNS)
+        .eq("workspace_id", workspaceId)
+        .eq("source", "automatic")
+        .is("deleted_at", null)
+        .order("start_time", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? toDomain(data as TimeEntryRow) : null;
+    },
+
     // Ticket 034: reassigns one entry's project_id. `updated_at` has no DB
     // trigger (0001_init.sql only defaults it on INSERT) — same finding
     // projects.repository.ts's rename()/setArchived() already documented
