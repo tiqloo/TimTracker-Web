@@ -11,19 +11,32 @@ import { canUseApp } from "@/lib/domain/subscription";
 import {
   addDaysIso,
   formatDayLabel,
-  formatDuration,
   resolveHistoryRange,
   startOfMonthIso,
   startOfWeekIso,
   startOfYearIso,
 } from "@/lib/format";
+import { buildHistoryOverview, groupDaysByWeek, weeklyTotals } from "@/lib/domain/history-overview";
 import { HistoryDateRangePicker } from "@/components/HistoryDateRangePicker";
+import { HistoryProjectSelect } from "@/components/history/HistoryProjectSelect";
+import {
+  chipActive,
+  chipBase,
+  chipIdle,
+  chipSelected,
+  HistoryHeatCalendar,
+  HistoryHero,
+  HistoryStatCards,
+  HistoryUnassignedHint,
+  HistoryWeekList,
+} from "@/components/history/HistoryOverview";
 import { AccessGate } from "@/components/AccessGate";
 import { history, projects as projectsI18n, t, type Translated } from "@/lib/i18n";
 
-// "Historie" — flat list of past days for a selectable period, plus
-// CSV/PDF export of the same period. Mirrors HistoryLogView.swift: flat
-// rows, no nested grouping. Period selection used to be plain GET links/a
+// "Historie" — past days for a selectable period, plus CSV/PDF export of
+// the same period. GitHub #59 (2026-11-28): colourful layout with key
+// figures, weekly bars, a month heat calendar and a week-grouped day list
+// (components/history/*); previously flat rows mirroring HistoryLogView.swift. Period selection used to be plain GET links/a
 // native <form> only (no client-side date-picker) per Ticket 018 — "keep
 // it simple" beats a fancy half-finished picker — Ticket 043 keeps that
 // spirit for the four presets (still plain <Link>s, zero JS) but adds a
@@ -85,138 +98,111 @@ export default async function HistoryPage({
   const projectQuery = projectId ? `&project=${encodeURIComponent(projectId)}` : "";
 
   const breakdowns = await getHistory(repos, from, to, projectId);
-  const days = breakdowns.slice().sort((a, b) => b.day.localeCompare(a.day));
+  // GitHub #59: colourful layout — key figures, weekly bars, month heat
+  // calendar and a week-grouped day list, all computed from `breakdowns`.
+  const overview = buildHistoryOverview(breakdowns);
+  const weekGroups = groupDaysByWeek(breakdowns, weekStart);
+  const weeks = weeklyTotals(breakdowns, to, 6, weekStart);
+  const maxDaySeconds = overview.longestDay?.seconds ?? 0;
+  const latestUnassignedDay = breakdowns
+    .filter((day) => day.unassignedSeconds > 0)
+    .map((day) => day.day)
+    .sort()
+    .at(-1);
 
   const presets: { label: Translated; from: string; to: string }[] = [
-    { label: history.last30Days, from: addDaysIso(today, -29), to: today },
-    { label: history.thisWeek, from: startOfWeekIso(today, weekStart), to: today },
-    { label: history.thisMonth, from: startOfMonthIso(today), to: today },
-    { label: history.thisYear, from: startOfYearIso(today), to: today },
+    { label: history.last30DaysShort, from: addDaysIso(today, -29), to: today },
+    { label: history.weekShort, from: startOfWeekIso(today, weekStart), to: today },
+    { label: history.monthShort, from: startOfMonthIso(today), to: today },
+    { label: history.yearShort, from: startOfYearIso(today), to: today },
   ];
+  const activePreset = presets.find((preset) => preset.from === from && preset.to === to);
+  const periodLabel = activePreset
+    ? `${t(lang, activePreset.label)} · ${formatDayLabel(from, locale)} – ${formatDayLabel(to, locale)}`
+    : `${formatDayLabel(from, locale)} – ${formatDayLabel(to, locale)}`;
 
   const activeProjects = allProjects.filter((project) => !project.isArchived);
   const archivedProjects = allProjects.filter((project) => project.isArchived);
 
   return (
-    <main className="flex animate-content-fade-in flex-col gap-6 py-8">
-      <h1 className="text-[34px] font-semibold tracking-tight">{t(lang, history.pageTitle)}</h1>
+    <main className="flex animate-content-fade-in flex-col gap-5 py-8">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-[34px] font-semibold tracking-tight">{t(lang, history.pageTitle)}</h1>
+        <p className="text-sm text-text-secondary">
+          {periodLabel}
+          {activeProject && ` · ${activeProject.name}`}
+        </p>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <nav className="flex flex-wrap gap-1">
-          {presets.map((preset) => (
+      <div className="flex flex-wrap items-center gap-2">
+        {presets.map((preset) => {
+          const isActive = preset === activePreset;
+          return (
             <Link
               key={preset.label.de}
               href={`/dashboard/history?from=${preset.from}&to=${preset.to}${projectQuery}`}
-              className="rounded-md px-2.5 py-1 text-sm text-foreground/70 hover:text-foreground"
+              aria-current={isActive ? "page" : undefined}
+              className={`${chipBase} ${isActive ? chipActive : chipIdle}`}
             >
               {t(lang, preset.label)}
             </Link>
-          ))}
-        </nav>
-
-        <HistoryDateRangePicker from={from} to={to} projectId={projectId} lang={lang} locale={locale} />
-
-        {/* Plain GET <form> (no JS needed) — the project filter's own
-            fallback, independent of the calendar picker above. `from`/`to`
-            travel along as hidden fields so changing just the project
-            filter never resets the currently selected period. */}
-        <form action="/dashboard/history" className="flex flex-wrap items-end gap-2 text-sm">
-          <input type="hidden" name="from" value={from} />
-          <input type="hidden" name="to" value={to} />
-          <label className="flex flex-col gap-1">
-            {t(lang, history.project)}
-            <select
-              name="project"
-              defaultValue={projectId ?? ""}
-              className="rounded-md border border-line px-2 py-1"
-            >
-              <option value="">{t(lang, history.allProjects)}</option>
-              {activeProjects.length > 0 && (
-                <optgroup label={t(lang, projectsI18n.activeProjects)}>
-                  {activeProjects.map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {project.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {archivedProjects.length > 0 && (
-                <optgroup label={t(lang, projectsI18n.archivedProjects)}>
-                  {archivedProjects.map((project) => (
-                    <option key={project.id} value={project.id}>
-                      {`${project.name} (${t(lang, projectsI18n.archived)})`}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </label>
-          <button type="submit" className="rounded-md border border-line px-3 py-1">
-            {t(lang, history.apply)}
-          </button>
-        </form>
-
-        <a
-          href={`/dashboard/history/export?from=${from}&to=${to}${projectQuery}`}
-          className="text-sm text-foreground/70 hover:text-foreground"
-        >
-          {t(lang, history.exportCsv)}
-        </a>
-        <a
-          href={`/dashboard/history/export/pdf?from=${from}&to=${to}${projectQuery}`}
-          className="text-sm text-foreground/70 hover:text-foreground"
-        >
-          {t(lang, history.exportPdf)}
-        </a>
+          );
+        })}
+        <HistoryDateRangePicker
+          from={from}
+          to={to}
+          projectId={projectId}
+          lang={lang}
+          locale={locale}
+          triggerLabel={t(lang, history.periodShort)}
+          active={!activePreset}
+          triggerClassName={`${chipBase} ${chipIdle} data-[active=true]:border-brand data-[active=true]:bg-brand data-[active=true]:text-white`}
+        />
+        <HistoryProjectSelect
+          from={from}
+          to={to}
+          projectId={projectId}
+          activeProjects={activeProjects.map(({ id, name }) => ({ id, name }))}
+          archivedProjects={archivedProjects.map(({ id, name }) => ({ id, name }))}
+          labels={{
+            allProjects: t(lang, history.allProjects),
+            active: t(lang, projectsI18n.activeProjects),
+            archived: t(lang, projectsI18n.archivedProjects),
+            archivedSuffix: t(lang, projectsI18n.archived),
+            project: t(lang, history.project),
+          }}
+          className={`${chipBase} ${projectId ? chipSelected : `${chipIdle} bg-surface`} pr-7`}
+        />
+        <details className="relative ml-auto">
+          <summary className={`${chipBase} ${chipIdle} cursor-pointer list-none`}>{t(lang, history.export)} ▾</summary>
+          <div className="absolute right-0 z-10 mt-2 flex w-56 flex-col rounded-xl border border-line bg-surface p-1 text-sm shadow-[0_4px_16px_-4px_rgba(24,24,23,0.12)]">
+            <a href={`/dashboard/history/export?from=${from}&to=${to}${projectQuery}`} className="rounded-lg px-3 py-2 hover:bg-paper">
+              {t(lang, history.exportCsv)}
+            </a>
+            <a href={`/dashboard/history/export/pdf?from=${from}&to=${to}${projectQuery}`} className="rounded-lg px-3 py-2 hover:bg-paper">
+              {t(lang, history.exportPdf)}
+            </a>
+          </div>
+        </details>
       </div>
 
-      <p>
-        <span className="font-mono text-xs tabular-nums text-foreground/50">
-          {formatDayLabel(from, locale)} – {formatDayLabel(to, locale)}
-          {activeProject && ` · ${activeProject.name}`}
-        </span>
-      </p>
+      <HistoryHero overview={overview} weeks={weeks} periodLabel={activePreset ? t(lang, activePreset.label) : `${formatDayLabel(from, locale)} – ${formatDayLabel(to, locale)}`} locale={locale} lang={lang} />
+      <HistoryStatCards overview={overview} locale={locale} lang={lang} />
 
-      {days.length === 0 ? (
-        <p className="text-sm text-foreground/60">
+      {overview.activeDays === 0 ? (
+        <p className="text-sm text-text-secondary">
           {t(lang, projectId ? history.noActivityFiltered : history.noActivity)}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line border-t border-line">
-          {days.map((day) => (
-            <li key={day.day}>
-              <Link
-                href={`/dashboard/history/${day.day}`}
-                className="flex items-center justify-between gap-4 py-3 text-sm hover:bg-paper"
-              >
-                <span className="w-36 shrink-0">{formatDayLabel(day.day, locale)}</span>
-                <span className="flex flex-1 justify-end gap-6 font-mono tabular-nums text-foreground/70">
-                  <DayValue label={t(lang, history.automatic)} seconds={day.standardSeconds} locale={locale} />
-                  <DayValue label={t(lang, history.project)} seconds={day.projectSeconds} locale={locale} />
-                  <DayValue label={t(lang, history.unassigned)} seconds={day.unassignedSeconds} locale={locale} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="grid items-start gap-5 md:grid-cols-[230px_minmax(0,1fr)]">
+          <HistoryHeatCalendar breakdowns={breakdowns} toDay={to} today={today} locale={locale} lang={lang} />
+          <HistoryWeekList groups={weekGroups} maxDaySeconds={maxDaySeconds} today={today} locale={locale} lang={lang} />
+        </div>
+      )}
+
+      {latestUnassignedDay && overview.unassignedSeconds > 0 && (
+        <HistoryUnassignedHint unassignedSeconds={overview.unassignedSeconds} targetDay={latestUnassignedDay} locale={locale} lang={lang} />
       )}
     </main>
-  );
-}
-
-function DayValue({
-  label,
-  seconds,
-  locale,
-}: {
-  label: string;
-  seconds: number;
-  locale: string;
-}) {
-  return (
-    <span className="flex w-28 flex-col items-end">
-      <span className="font-sans text-xs text-foreground/50">{label}</span>
-      <span>{formatDuration(seconds, locale)}</span>
-    </span>
   );
 }
