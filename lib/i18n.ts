@@ -413,6 +413,8 @@ export const projects = {
   pageTitle: { de: "Projekte", en: "Projects" },
   activeProjects: { de: "Aktive Projekte", en: "Active Projects" },
   archivedProjects: { de: "Archivierte Projekte", en: "Archived Projects" },
+  activeShort: { de: "aktiv", en: "active" },
+  archivedShort: { de: "archiviert", en: "archived" },
   noProjectsYet: { de: "Noch keine Projekte angelegt.", en: "No projects created yet." },
   // Ticket 039: distinct from noProjectsYet above — this is the empty
   // state for "the search term matched nothing", not "there are no
