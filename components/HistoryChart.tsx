@@ -40,6 +40,7 @@
 // replaces the flat `--chart-project` orange for both the legend swatch
 // and the project segment fill (see `activeProjectColor` below) — no
 // breakdown ambiguity there since there is only ever one project shown.
+import { tint } from "@/lib/ui/colorful";
 import type { CSSProperties } from "react";
 import type { ChartBar, ChartGranularity } from "@/lib/format";
 import { formatDuration } from "@/lib/format";
@@ -113,7 +114,8 @@ export function HistoryChart({
   const svgWidth = bars.length * (BAR_WIDTH + BAR_GAP);
 
   return (
-    <section className="rounded-2xl border border-line/80 bg-surface/90 p-5 shadow-[0_12px_35px_rgba(22,28,45,0.04)] sm:p-6" aria-labelledby="work-time-trend-title">
+    // Colourful layout (#61): the trend chart is the analytics page's brand hero card.
+    <section className="rounded-2xl p-5 sm:p-6" style={{ background: tint("--brand", 12) }} aria-labelledby="work-time-trend-title">
       <h2 id="work-time-trend-title" className="mb-4 text-lg font-semibold">{t(lang, history.workTimeTrend)}</h2>
       <div className="mb-3 flex items-center gap-4 font-mono text-xs text-foreground/60">
         <Legend swatchClassName="bg-chart-standard" label={t(lang, historyChart.automaticTime)} />
