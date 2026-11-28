@@ -14,6 +14,8 @@
 // a Supabase-Auth-mailer-backed form unreliable right now; a
 // dependency-free mailto: link is what the ticket's AK leans toward as
 // the simpler V1 default).
+import { BookOpen, MessageSquareHeart, Search, Settings as SettingsIcon, Sparkles, Mail, type LucideIcon } from "lucide-react";
+import { ink, tint, type ColorToken } from "@/lib/ui/colorful";
 import { useState } from "react";
 import Link from "next/link";
 import { support, t, type Lang } from "@/lib/i18n";
@@ -49,11 +51,21 @@ function buildMailto(subject: string, body: string): string {
 
 export function SupportClient({ lang, displayName }: { lang: Lang; displayName: string }) {
   return (
-    <div className="flex animate-content-fade-in flex-col gap-10 py-8">
-      <Greeting lang={lang} displayName={displayName} />
-      <RequestBox lang={lang} />
+    // Colourful layout (#61): greeting as brand hero card, colourful tiles
+    // (help centre, changelog, feedback, settings), request box below.
+    <div className="flex animate-content-fade-in flex-col gap-6 py-8">
+      <section className="flex flex-col gap-4 rounded-2xl p-5 sm:p-6" style={{ background: tint("--brand", 12) }}>
+        <Greeting lang={lang} displayName={displayName} />
+        <Link
+          href="/dashboard/support/helpcenter"
+          className="flex items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-sm text-text-secondary transition-colors hover:text-foreground"
+        >
+          <Search size={16} strokeWidth={1.8} aria-hidden="true" />
+          {t(lang, support.searchHelp)}
+        </Link>
+      </section>
       <QuickLinks lang={lang} />
-      <SupportFooter lang={lang} />
+      <RequestBox lang={lang} />
     </div>
   );
 }
@@ -85,8 +97,11 @@ function RequestBox({ lang }: { lang: Lang }) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
-      <h2 className="text-sm font-medium text-foreground/70">{t(lang, support.requestTitle)}</h2>
+    <section id="anfrage" className="flex scroll-mt-6 flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
+      <h2 className="flex items-center gap-3 text-base font-semibold tracking-tight">
+        <TileIcon icon={Mail} token="--brand" />
+        {t(lang, support.requestTitle)}
+      </h2>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <label htmlFor="support-request-message" className="text-sm font-medium">
@@ -129,43 +144,38 @@ function RequestBox({ lang }: { lang: Lang }) {
 // (see the ticket's AK for this exact call).
 function QuickLinks({ lang }: { lang: Lang }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium text-foreground/70">{t(lang, support.quickLinksTitle)}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <a
-          href={buildMailto(t(lang, support.feedbackMailSubject), "")}
-          className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 text-left transition-colors duration-150 hover:bg-paper"
-        >
-          <span className="text-sm font-medium">{t(lang, support.feedbackTitle)}</span>
-          <span className="text-sm text-foreground/60">{t(lang, support.feedbackBody)}</span>
-        </a>
-        <Link
-          href="/dashboard/settings"
-          className="flex flex-col gap-1 rounded-xl border border-line bg-surface p-4 transition-colors duration-150 hover:bg-paper"
-        >
-          <span className="text-sm font-medium">{t(lang, support.settingsQuickLinkTitle)}</span>
-          <span className="text-sm text-foreground/60">{t(lang, support.settingsQuickLinkBody)}</span>
-        </Link>
-      </div>
+    <section className="grid gap-3 sm:grid-cols-2">
+      <ColorTile href="/dashboard/support/helpcenter" icon={BookOpen} token="--success" title={t(lang, support.footerHelpcenter)} body={t(lang, support.helpcenterTileBody)} />
+      <ColorTile href="/dashboard/support/changelog" icon={Sparkles} token="--warning" title={t(lang, support.footerChangelog)} body={t(lang, support.changelogTileBody)} />
+      <ColorTile href={buildMailto(t(lang, support.feedbackMailSubject), "")} external icon={MessageSquareHeart} token="--chart-project" title={t(lang, support.feedbackTitle)} body={t(lang, support.feedbackBody)} />
+      <ColorTile href="/dashboard/settings" icon={SettingsIcon} token="--chart-standard" title={t(lang, support.settingsQuickLinkTitle)} body={t(lang, support.settingsQuickLinkBody)} />
     </section>
   );
 }
 
-function SupportFooter({ lang }: { lang: Lang }) {
+function TileIcon({ icon: Icon, token }: { icon: LucideIcon; token: ColorToken }) {
   return (
-    <footer className="flex flex-wrap gap-4 border-t border-line pt-4 text-sm text-foreground/70">
-      <Link
-        href="/dashboard/support/helpcenter"
-        className="transition-colors duration-150 hover:text-foreground"
-      >
-        {t(lang, support.footerHelpcenter)}
-      </Link>
-      <Link
-        href="/dashboard/support/changelog"
-        className="transition-colors duration-150 hover:text-foreground"
-      >
-        {t(lang, support.footerChangelog)}
-      </Link>
-    </footer>
+    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: tint(token, 18), color: ink(token) }}>
+      <Icon size={20} strokeWidth={1.8} />
+    </span>
+  );
+}
+
+function ColorTile({ href, external = false, icon, token, title, body }: { href: string; external?: boolean; icon: LucideIcon; token: ColorToken; title: string; body: string }) {
+  const content = (
+    <>
+      <TileIcon icon={icon} token={token} />
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-sm text-text-secondary">{body}</span>
+      </span>
+    </>
+  );
+  const className = "flex items-center gap-3 rounded-xl p-4 transition-colors duration-150";
+  const style = { background: tint(token, 10) };
+  return external ? (
+    <a href={href} className={className} style={style}>{content}</a>
+  ) : (
+    <Link href={href} className={className} style={style}>{content}</Link>
   );
 }
