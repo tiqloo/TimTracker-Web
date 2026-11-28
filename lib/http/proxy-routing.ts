@@ -1,6 +1,9 @@
 import { normalizeHistoryDateRangeParams } from "../domain/calendar-day.ts";
 
 const PROTECTED_PREFIX = "/dashboard";
+// GitHub #73: the admin console needs a session too (role + MFA are then
+// checked by the admin-api Edge Function).
+const ADMIN_PREFIX = "/admin";
 const REDIRECT_IF_AUTHENTICATED_PATHS = new Set(["/login", "/register"]);
 // Ticket 138: the company-onboarding step runs strictly AFTER account
 // creation (it calls create_organization_workspace, which needs
@@ -12,6 +15,8 @@ export function isProtectedPath(pathname: string): boolean {
   return (
     pathname === PROTECTED_PREFIX ||
     pathname.startsWith(`${PROTECTED_PREFIX}/`) ||
+    pathname === ADMIN_PREFIX ||
+    pathname.startsWith(`${ADMIN_PREFIX}/`) ||
     EXTRA_PROTECTED_PATHS.has(pathname)
   );
 }

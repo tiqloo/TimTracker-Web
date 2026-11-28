@@ -2040,3 +2040,61 @@ export function leaveWorkspacePageDescription(lang: Lang, workspaceName: string)
     ? `Möchtest du „${workspaceName}“ wirklich verlassen? Deine persönlichen Daten und dein Tiqloo-Konto bleiben davon unberührt.`
     : `Do you really want to leave "${workspaceName}"? Your personal data and Tiqloo account are unaffected.`;
 }
+
+// --- app/(admin)/admin — admin console (GitHub #73/#74, Epic #77) -------
+
+export const admin = {
+  pageTitle: { de: "Admin-Konsole", en: "Admin console" },
+  badge: { de: "Admin", en: "Admin" },
+  backToDashboard: { de: "Zum Dashboard", en: "To the dashboard" },
+  searchLabel: { de: "Kunde suchen", en: "Find customer" },
+  searchPlaceholder: { de: "E-Mail-Adresse oder Teil davon", en: "Email address or part of it" },
+  searchSubmit: { de: "Suchen", en: "Search" },
+  searchHint: { de: "Mindestens 2 Zeichen. Höchstens 20 Treffer.", en: "At least 2 characters. At most 20 results." },
+  noResults: { de: "Keine Kunden gefunden.", en: "No customers found." },
+  columnEmail: { de: "E-Mail", en: "Email" },
+  columnStatus: { de: "Abo", en: "Subscription" },
+  columnSince: { de: "Registriert", en: "Signed up" },
+  backToSearch: { de: "Zur Suche", en: "Back to search" },
+  customerNotFound: { de: "Kunde nicht gefunden.", en: "Customer not found." },
+  access: { de: "Zugang", en: "Access" },
+  accessYes: { de: "Hat Zugang", en: "Has access" },
+  accessNo: { de: "Kein Zugang", en: "No access" },
+  subscription: { de: "Abo", en: "Subscription" },
+  periodEnd: { de: "Laufzeit bis {d}", en: "Runs until {d}" },
+  noSubscription: { de: "Keine Abo-Zeile", en: "No subscription row" },
+  openInStripe: { de: "In Stripe öffnen", en: "Open in Stripe" },
+  noStripeCustomer: { de: "Kein Stripe-Kunde", en: "No Stripe customer" },
+  lastAppActivity: { de: "Letzte App-Aktivität", en: "Last app activity" },
+  never: { de: "nie", en: "never" },
+  entriesLast7Days: { de: "Einträge (7 Tage)", en: "Entries (7 days)" },
+  projects: { de: "Projekte", en: "Projects" },
+  signedUp: { de: "Registriert am {d}", en: "Signed up on {d}" },
+  lastSignIn: { de: "Letzte Anmeldung: {d}", en: "Last sign-in: {d}" },
+  hintsTitle: { de: "Hinweise", en: "Notes" },
+  noHints: { de: "Alles unauffällig.", en: "Nothing unusual." },
+  hints: {
+    no_access: { de: "Kein Zugang zur App – Abo abgelaufen, gekündigt oder nie abgeschlossen.", en: "No access to the app — subscription expired, canceled or never started." },
+    app_never_tracked: { de: "Die Mac-App hat noch nie automatisch erfasst (nicht installiert oder nie angemeldet).", en: "The Mac app has never tracked automatically (not installed or never signed in)." },
+    app_inactive: { de: "Die Mac-App war seit über 3 Tagen nicht aktiv.", en: "The Mac app hasn't been active for more than 3 days." },
+    no_stripe_customer: { de: "Kein Stripe-Kunde – das Kundenportal lässt sich nicht öffnen, der Kunde muss über „Abo abschließen“ gehen.", en: "No Stripe customer — the billing portal can't open; the customer has to use “Subscribe”." },
+    email_unconfirmed: { de: "E-Mail-Adresse ist nicht bestätigt.", en: "Email address is not confirmed." },
+  } satisfies Record<string, Translated>,
+  auditNote: { de: "Das Öffnen dieser Seite wird im Admin-Protokoll vermerkt.", en: "Opening this page is recorded in the admin log." },
+  loadError: { de: "Daten konnten nicht geladen werden. Bitte erneut versuchen.", en: "Couldn't load the data. Please try again." },
+  // Two-factor sign-in (decision D9)
+  mfaTitle: { de: "Zwei-Faktor-Anmeldung", en: "Two-factor sign-in" },
+  mfaSetupIntro: {
+    de: "Für die Admin-Konsole ist ein zweiter Faktor Pflicht. Scanne den QR-Code mit einer Authenticator-App (z. B. Google Authenticator, 1Password, Microsoft Authenticator) und gib den 6-stelligen Code ein.",
+    en: "A second factor is required for the admin console. Scan the QR code with an authenticator app (e.g. Google Authenticator, 1Password, Microsoft Authenticator) and enter the 6-digit code.",
+  },
+  mfaVerifyIntro: { de: "Gib den 6-stelligen Code aus deiner Authenticator-App ein.", en: "Enter the 6-digit code from your authenticator app." },
+  mfaStartSetup: { de: "Einrichtung starten", en: "Start setup" },
+  mfaSecretLabel: { de: "Kein QR-Scan möglich? Schlüssel manuell eingeben:", en: "Can't scan? Enter this key manually:" },
+  mfaCodeLabel: { de: "Code", en: "Code" },
+  mfaSubmit: { de: "Bestätigen", en: "Confirm" },
+  mfaWorking: { de: "Wird geprüft…", en: "Checking…" },
+  mfaWrongCode: { de: "Der Code stimmt nicht oder ist abgelaufen. Bitte den aktuellen Code eingeben.", en: "The code is wrong or expired. Please enter the current code." },
+  mfaFormat: { de: "Bitte genau 6 Ziffern eingeben.", en: "Please enter exactly 6 digits." },
+  mfaError: { de: "Die Zwei-Faktor-Anmeldung ist gerade nicht möglich. Ist sie im Supabase-Projekt eingeschaltet?", en: "Two-factor sign-in isn't possible right now. Is it enabled in the Supabase project?" },
+} as const;

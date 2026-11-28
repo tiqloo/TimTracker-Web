@@ -32,3 +32,9 @@ for (const target of [
     assert.equal(normalizeDashboardRedirect(target), "/dashboard");
   });
 }
+
+test("#73: admin console paths are allowed redirect targets", () => {
+  assert.equal(normalizeDashboardRedirect("/admin"), "/admin");
+  assert.equal(normalizeDashboardRedirect("/admin/kunden/x"), "/admin/kunden/x");
+  assert.equal(normalizeDashboardRedirect("/administrator"), normalizeDashboardRedirect(null));
+});

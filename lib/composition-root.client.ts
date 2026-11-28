@@ -2,6 +2,7 @@ import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/clie
 import { createSupabaseProjectsRepository } from "@/lib/repositories/supabase/projects.repository";
 import { createSupabaseTimeEntriesRepository } from "@/lib/repositories/supabase/time-entries.repository";
 import { createSupabaseSubscriptionRepository } from "@/lib/repositories/supabase/subscription.repository";
+import { createSupabaseAdminRepository } from "@/lib/repositories/supabase/admin.repository";
 import { createSupabaseAuthRepository } from "@/lib/repositories/supabase/auth.repository";
 import { createSupabaseWorkspaceRepository } from "@/lib/repositories/supabase/workspace.repository";
 import { resolveWorkspaceIdWithFallback } from "@/lib/repositories/workspace.repository";
@@ -88,6 +89,7 @@ export function getBrowserRepositories(): Repositories {
     dailyGoal: createCookieDailyGoalRepository(),
     workspace,
     activeWorkspace,
+    admin: createSupabaseAdminRepository(client),
   };
 }
 

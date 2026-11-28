@@ -20,6 +20,9 @@ import { FunctionsHttpError, type SupabaseClient } from "@supabase/supabase-js";
 export async function invokeAuthenticated<T = unknown>(
   client: SupabaseClient,
   functionName: string,
+  // GitHub #73: optional JSON body (admin-api takes an `action`); the
+  // existing callers send none.
+  body?: Record<string, unknown>,
 ) {
   // getSession() reads from local storage/cookies without a network round
   // trip, so it can briefly return null on a freshly loaded page even
@@ -40,6 +43,7 @@ export async function invokeAuthenticated<T = unknown>(
 
   const result = await client.functions.invoke<T>(functionName, {
     headers: { Authorization: `Bearer ${session.access_token}` },
+    ...(body ? { body } : {}),
   });
   if (!isUnauthenticatedFunctionError(result.error)) {
     return result;
@@ -66,6 +70,7 @@ export async function invokeAuthenticated<T = unknown>(
   }
   return client.functions.invoke<T>(functionName, {
     headers: { Authorization: `Bearer ${refreshed.session.access_token}` },
+    ...(body ? { body } : {}),
   });
 }
 
