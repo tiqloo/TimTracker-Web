@@ -547,6 +547,26 @@ export const history = {
   previousMonth: { de: "Vorheriger Monat", en: "Previous month" },
   nextMonth: { de: "Nächster Monat", en: "Next month" },
   calendarLabel: { de: "Kalender", en: "Calendar" },
+  // --- GitHub #59: colourful history layout -------------------------------
+  last30DaysShort: { de: "30 Tage", en: "30 days" },
+  weekShort: { de: "Woche", en: "Week" },
+  monthShort: { de: "Monat", en: "Month" },
+  yearShort: { de: "Jahr", en: "Year" },
+  periodShort: { de: "Zeitraum", en: "Period" },
+  export: { de: "Export", en: "Export" },
+  total: { de: "gesamt", en: "total" },
+  trackedDays: { de: "{n} Arbeitstage erfasst", en: "{n} workdays tracked" },
+  trackedDay: { de: "1 Arbeitstag erfasst", en: "1 workday tracked" },
+  averagePerWorkday: { de: "Ø pro Arbeitstag", en: "Average per workday" },
+  longestDay: { de: "Längster Tag", en: "Longest day" },
+  unassignedShare: { de: "Nicht zugeordnet", en: "Unassigned" },
+  weeksChartLabel: { de: "Arbeitszeit pro Woche", en: "Working time per week" },
+  week: { de: "Woche", en: "Week" },
+  today: { de: "Heute", en: "Today" },
+  less: { de: "wenig", en: "less" },
+  more: { de: "viel", en: "more" },
+  unassignedHint: { de: "{d} warten noch auf ein Projekt.", en: "{d} still need a project." },
+  assignNow: { de: "Jetzt zuordnen", en: "Assign now" },
 } satisfies Record<string, Translated>;
 
 // Ticket 073: weekday abbreviations for the work calendar's header row

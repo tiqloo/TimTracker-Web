@@ -38,6 +38,11 @@ interface HistoryDateRangePickerProps {
   lang: Lang;
   locale: string;
   basePath?: string;
+  // GitHub #59: lets the history page render the trigger as one of its
+  // round filter chips; other callers keep the original look.
+  triggerClassName?: string;
+  triggerLabel?: string;
+  active?: boolean;
 }
 
 // Same eslint react-hooks/purity workaround already established elsewhere
@@ -103,6 +108,9 @@ export function HistoryDateRangePicker({
   lang,
   locale,
   basePath = "/dashboard/history",
+  triggerClassName,
+  triggerLabel,
+  active = false,
 }: HistoryDateRangePickerProps) {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -198,9 +206,10 @@ export function HistoryDateRangePicker({
         type="button"
         onClick={() => (open ? setOpen(false) : openPicker())}
         aria-expanded={open}
-        className="rounded-md border border-line px-3 py-1 text-sm text-foreground/70 transition-colors duration-150 hover:text-foreground"
+        className={triggerClassName ?? "rounded-md border border-line px-3 py-1 text-sm text-foreground/70 transition-colors duration-150 hover:text-foreground"}
+        data-active={active ? "true" : undefined}
       >
-        {t(lang, history.chooseRange)}
+        {triggerLabel ?? t(lang, history.chooseRange)}
       </button>
 
       {open && (
