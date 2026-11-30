@@ -17,11 +17,14 @@ import { ink, tint } from "@/lib/ui/colorful";
 const inputClass =
   "rounded-md border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-foreground/40";
 
+// Validation messages are expected input feedback; only unexpected
+// failures go to the console.
 function errorText(lang: Lang, err: unknown): string {
   if (err instanceof ApplicationError) {
     if (err.message === "grant_until") return t(lang, admin.grantUntilError);
     if (err.message === "grant_reason") return t(lang, admin.grantReasonError);
   }
+  console.error(err);
   return t(lang, admin.grantError);
 }
 
@@ -60,7 +63,6 @@ export function AccessGrantPanel({
       setReason("");
       router.refresh();
     } catch (err) {
-      console.error(err);
       setError(errorText(lang, err));
     } finally {
       setPending(false);
@@ -76,7 +78,6 @@ export function AccessGrantPanel({
       setRevokeReason("");
       router.refresh();
     } catch (err) {
-      console.error(err);
       setError(errorText(lang, err));
     } finally {
       setPending(false);
