@@ -54,11 +54,20 @@ export function formatDuration(seconds: number, locale: string = "de-DE"): strin
 // abhängigkeitsfrei von der Repository-Schicht, siehe Datei-Kommentar
 // oben; `WorkspaceTimeFormat` (lib/application/workspace.ts) ist
 // strukturell derselbe Typ.
-export function formatTime(isoDateTime: string, locale: string = "de-DE", timeFormat: "24h" | "12h" = "24h"): string {
+// `timeZone` (GitHub #80): optional. Without it the runtime's zone is used
+// (the browser's for client components) — server-rendered pages such as
+// the admin console pass one explicitly, because Vercel renders in UTC.
+export function formatTime(
+  isoDateTime: string,
+  locale: string = "de-DE",
+  timeFormat: "24h" | "12h" = "24h",
+  timeZone?: string,
+): string {
   return new Date(isoDateTime).toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: timeFormat === "12h",
+    ...(timeZone ? { timeZone } : {}),
   });
 }
 
@@ -110,11 +119,12 @@ export function formatDayLabel(isoDay: string, locale: string = "de-DE"): string
 // `subscriptions.current_period_end`, a timestamptz) rather than a plain
 // yyyy-MM-dd day string — used by settings/billing/page.tsx to show the
 // trial/period end date.
-export function formatFullDate(isoDateTime: string, locale: string = "de-DE"): string {
+export function formatFullDate(isoDateTime: string, locale: string = "de-DE", timeZone?: string): string {
   return new Date(isoDateTime).toLocaleDateString(locale, {
     day: "2-digit",
     month: "long",
     year: "numeric",
+    ...(timeZone ? { timeZone } : {}),
   });
 }
 

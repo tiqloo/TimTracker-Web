@@ -8,6 +8,7 @@ import { getEffectiveLanguageCode } from "@/lib/application/language";
 import { getAdminCustomer } from "@/lib/application/admin";
 import { customerHasAccess, customerHints, lastAppActivity, type AdminCustomerDetail } from "@/lib/domain/admin";
 import { languageCodeToLocale } from "@/lib/domain/language";
+import { PRODUCT_TIME_ZONE } from "@/lib/domain/calendar-day";
 import { formatFullDate, formatTime } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
@@ -61,7 +62,9 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
   const hints = customerHints(customer, now);
   const activity = lastAppActivity(customer);
   const sub = customer.subscription;
-  const dateTime = (iso: string) => `${formatFullDate(iso, locale)}, ${formatTime(iso, locale)}`;
+  // GitHub #80: server-rendered on Vercel (UTC) — show German time.
+  const dateTime = (iso: string) =>
+    `${formatFullDate(iso, locale, PRODUCT_TIME_ZONE)}, ${formatTime(iso, locale, "24h", PRODUCT_TIME_ZONE)}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,7 +73,7 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
         title={customer.email}
         subtitle={
           <>
-            {t(lang, admin.signedUp).replace("{d}", formatFullDate(customer.createdAt, locale))}
+            {t(lang, admin.signedUp).replace("{d}", formatFullDate(customer.createdAt, locale, PRODUCT_TIME_ZONE))}
             {customer.lastSignInAt && <> · {t(lang, admin.lastSignIn).replace("{d}", dateTime(customer.lastSignInAt))}</>}
           </>
         }
@@ -85,7 +88,7 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
           <p className="text-2xl font-semibold">{t(lang, hasAccess ? admin.accessYes : admin.accessNo)}</p>
           <p className="text-sm text-text-secondary">
             {t(lang, admin.subscription)}: {sub ? t(lang, billing.statusLabels[sub.status]) : t(lang, admin.noSubscription)}
-            {sub?.currentPeriodEnd && <> · {t(lang, admin.periodEnd).replace("{d}", formatFullDate(sub.currentPeriodEnd, locale))}</>}
+            {sub?.currentPeriodEnd && <> · {t(lang, admin.periodEnd).replace("{d}", formatFullDate(sub.currentPeriodEnd, locale, PRODUCT_TIME_ZONE))}</>}
           </p>
         </div>
         {sub?.stripeCustomerId ? (

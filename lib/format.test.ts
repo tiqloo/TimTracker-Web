@@ -6,7 +6,7 @@
 // seconds, very long durations).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatDuration, formatTime, fromDayAndTimeInput, startOfWeekIso, toTimeInputValue } from "./format.ts";
+import { formatDuration, formatFullDate, formatTime, fromDayAndTimeInput, startOfWeekIso, toTimeInputValue } from "./format.ts";
 
 test("formatDuration: German locale uses spaced-out 'h'/'min' words", () => {
   assert.equal(formatDuration(0, "de-DE"), "0 min");
@@ -157,4 +157,11 @@ test("startOfWeekIso: weekStart='sunday' treats Sunday as the week's own first d
   assert.equal(startOfWeekIso("2026-08-27", "sunday"), "2026-08-23"); // Thursday -> that week's Sunday
   assert.equal(startOfWeekIso("2026-08-23", "sunday"), "2026-08-23"); // Sunday is its own week's start
   assert.equal(startOfWeekIso("2026-08-24", "sunday"), "2026-08-23"); // Monday -> the PRECEDING Sunday
+});
+
+// GitHub #80: server-rendered admin pages pass an explicit time zone.
+test("#80: formatTime/formatFullDate honour an explicit time zone", () => {
+  assert.equal(formatTime("2026-11-27T06:50:44Z", "de-DE", "24h", "Europe/Berlin"), "07:50");
+  assert.equal(formatTime("2026-11-27T06:50:44Z", "de-DE", "24h", "UTC"), "06:50");
+  assert.equal(formatFullDate("2026-11-30T23:30:00Z", "de-DE", "Europe/Berlin"), "01. Dezember 2026");
 });

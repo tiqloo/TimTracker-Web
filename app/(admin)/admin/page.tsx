@@ -6,6 +6,7 @@ import { getRepositories } from "@/lib/application/server";
 import { getEffectiveLanguageCode } from "@/lib/application/language";
 import { searchAdminCustomers } from "@/lib/application/admin";
 import { languageCodeToLocale } from "@/lib/domain/language";
+import { PRODUCT_TIME_ZONE } from "@/lib/domain/calendar-day";
 import { formatFullDate } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { admin, billing, t } from "@/lib/i18n";
@@ -69,7 +70,7 @@ export default async function AdminSearchPage({ searchParams }: { searchParams: 
                 <span className="text-sm text-text-secondary">
                   {t(lang, billing.statusLabels[customer.subscriptionStatus ?? "none"])}
                 </span>
-                <span className="hidden text-sm text-text-secondary sm:block">{formatFullDate(customer.createdAt, locale)}</span>
+                <span className="hidden text-sm text-text-secondary sm:block">{formatFullDate(customer.createdAt, locale, PRODUCT_TIME_ZONE)}</span>
               </Link>
             </li>
           ))}

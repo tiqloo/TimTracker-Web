@@ -6,6 +6,9 @@ import type { AdminAccess, AdminCustomerDetail, AdminCustomerSummary, MfaState, 
 // screen.
 export interface AdminRepository {
   getAccess(): Promise<AdminAccess>;
+  // GitHub #80: cheap role check (RPC `is_admin()`, no MFA) — only decides
+  // whether the dashboard menu shows the admin link.
+  isAdmin(): Promise<boolean>;
   searchCustomers(query: string): Promise<AdminCustomerSummary[]>;
   getCustomer(userId: string): Promise<AdminCustomerDetail | null>;
   // Two-factor sign-in (TOTP), decision D9.
