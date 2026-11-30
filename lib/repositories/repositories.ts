@@ -6,6 +6,7 @@ import type { LanguageRepository } from "./language.repository";
 import type { DailyGoalRepository } from "./daily-goal.repository";
 import type { WorkspaceRepository } from "./workspace.repository";
 import type { ActiveWorkspaceRepository } from "./active-workspace.repository";
+import type { AdminRepository } from "./admin.repository";
 
 // Pure aggregate of the driven ports — no adapter/Supabase import here,
 // on purpose. This is what lib/application/* is allowed to depend on.
@@ -23,4 +24,6 @@ export interface Repositories {
   workspace: WorkspaceRepository;
   // Ticket 103 — which workspace is currently active, cookie-backed.
   activeWorkspace: ActiveWorkspaceRepository;
+  // GitHub #73/#74 — admin console (admin-api Edge Function + MFA).
+  admin: AdminRepository;
 }

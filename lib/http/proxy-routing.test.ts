@@ -55,3 +55,8 @@ test("historyRangeRedirectSearch drops malformed from/to", () => {
   assert.equal(historyRangeRedirectSearch("2026-11-25", new URLSearchParams("from=abc&to=xyz")), "");
   assert.equal(historyRangeRedirectSearch("2026-11-25", new URLSearchParams("from=abc&project=p1")), "?project=p1");
 });
+
+test("#73: the admin console needs a session", () => {
+  for (const path of ["/admin", "/admin/kunden/abc"]) assert.equal(isProtectedPath(path), true, path);
+  assert.equal(isProtectedPath("/administrator"), false);
+});

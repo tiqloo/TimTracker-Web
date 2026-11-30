@@ -193,10 +193,10 @@ export function createSupabaseAuthRepository(
         data: { subscription },
       } = client.auth.onAuthStateChange((event) => {
         // Supabase's own AuthChangeEvent also includes
-        // MFA_CHALLENGE_VERIFIED; the port's type omits it since this app
-        // has no MFA feature (passkeys/MFA are disabled on the Supabase
-        // project, confirmed via /auth/v1/settings) and nothing here
-        // switches on it.
+        // MFA_CHALLENGE_VERIFIED; the port's type omits it — TOTP MFA is
+        // enabled (decision D9, Epic #77) but only used by the admin
+        // console (components/admin/MfaGate.tsx), which refreshes the page
+        // itself after verification, so nothing here switches on it.
         callback(event as AuthChangeEvent);
       });
       return () => subscription.unsubscribe();

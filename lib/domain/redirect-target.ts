@@ -50,6 +50,9 @@ export function normalizeDashboardRedirect(rawTarget: string | null | undefined)
     if (
       resolved.pathname === "/dashboard" ||
       resolved.pathname.startsWith("/dashboard/") ||
+      // GitHub #73: back to the admin console after login.
+      resolved.pathname === "/admin" ||
+      resolved.pathname.startsWith("/admin/") ||
       EXACT_ALLOWED_TARGETS.has(resolved.pathname)
     ) {
       return `${resolved.pathname}${resolved.search}${resolved.hash}`;
