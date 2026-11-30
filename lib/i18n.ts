@@ -2045,6 +2045,7 @@ export function leaveWorkspacePageDescription(lang: Lang, workspaceName: string)
 
 export const admin = {
   pageTitle: { de: "Admin-Konsole", en: "Admin console" },
+  navLink: { de: "Admin-Konsole", en: "Admin console" },
   badge: { de: "Admin", en: "Admin" },
   backToDashboard: { de: "Zum Dashboard", en: "To the dashboard" },
   searchLabel: { de: "Kunde suchen", en: "Find customer" },

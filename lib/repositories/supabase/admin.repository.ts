@@ -51,6 +51,12 @@ export function createSupabaseAdminRepository(client: SupabaseClient): AdminRepo
       }
     },
 
+    async isAdmin() {
+      const { data, error } = await client.rpc("is_admin");
+      if (error) throw error;
+      return data === true;
+    },
+
     async searchCustomers(query) {
       const data = await call<{ customers: AdminCustomerSummary[] }>({ action: "searchCustomers", query });
       return data.customers;

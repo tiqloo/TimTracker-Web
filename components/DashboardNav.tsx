@@ -35,14 +35,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Building2, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock, CreditCard, FolderKanban, History, LayoutDashboard, Mail, PieChart, Settings, UserCog, Users } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock, CreditCard, FolderKanban, History, LayoutDashboard, Mail, PieChart, Settings, ShieldCheck, UserCog, Users } from "lucide-react";
 import { logout } from "@/lib/application/auth";
 import { getRepositories } from "@/lib/application/client";
 import type { WorkspaceMembershipSummary } from "@/lib/application/workspace";
 import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { productFeatures } from "@/lib/config/product-features";
 import { resolveManagementLinkIds, resolveNavLinkIds, type ManagementLinkId, type NavLinkId } from "@/lib/domain/dashboard-nav";
-import { companyAnalytics, companyOverview, nav, t, type Lang, type Translated } from "@/lib/i18n";
+import { admin, companyAnalytics, companyOverview, nav, t, type Lang, type Translated } from "@/lib/i18n";
 
 // Shared with every focus-visible ring elsewhere in the app (AuthCard.tsx/
 // ProjectsClient.tsx/SettingsClient.tsx/SupportClient.tsx's inputClass) —
@@ -383,12 +383,15 @@ export function DashboardNav({
   avatarUrl,
   workspaces,
   activeWorkspaceId,
+  isAdmin = false,
 }: {
   lang: Lang;
   displayName: string;
   avatarUrl: string | null;
   workspaces: WorkspaceMembershipSummary[];
   activeWorkspaceId: string;
+  // GitHub #80: shows the "Admin-Konsole" link in the user menu.
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -411,6 +414,7 @@ export function DashboardNav({
   const navLinks = resolveNavLinkIds(workspaceKind, activeRole).map((id) => navDescriptors[id]);
   const managementDescriptors = managementLinkDescriptors(activeWorkspaceId);
   const managementLinks = resolveManagementLinkIds(workspaceKind, activeRole).map((id) => managementDescriptors[id]);
+  if (isAdmin) managementLinks.push({ href: "/admin", label: admin.navLink, icon: ShieldCheck });
 
   async function handleLogout() {
     setPending(true);

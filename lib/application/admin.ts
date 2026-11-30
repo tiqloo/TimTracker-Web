@@ -9,6 +9,15 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // cache(): layout and page of one request share a single whoami call.
 export const getAdminAccess = cache(async (repos: Repositories): Promise<AdminAccess> => repos.admin.getAccess());
 
+// GitHub #80: only controls the menu link; any failure means "no link".
+export const isCurrentUserAdmin = cache(async (repos: Repositories): Promise<boolean> => {
+  try {
+    return await repos.admin.isAdmin();
+  } catch {
+    return false;
+  }
+});
+
 export async function searchAdminCustomers(repos: Repositories, query: string): Promise<AdminCustomerSummary[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
