@@ -15,29 +15,7 @@ import type { TotpEnrollment } from "@/lib/domain/admin";
 import { admin, t, type Lang } from "@/lib/i18n";
 import { primaryButtonClass } from "@/lib/ui/button-styles";
 import { ink, tint } from "@/lib/ui/colorful";
-
-// Supabase returns the QR code as an SVG data URL. The CSP does not allow
-// data: images, so the SVG is inlined — only if it is plain SVG markup.
-// Depending on the auth-js version it is a data URL or raw SVG, with an
-// XML declaration and a generator comment in front.
-function qrSvgMarkup(qrCode: string): string | null {
-  let svg = qrCode;
-  if (svg.startsWith("data:")) {
-    const comma = svg.indexOf(",");
-    if (!svg.startsWith("data:image/svg+xml") || comma < 0) return null;
-    svg = svg.slice(comma + 1);
-    try {
-      svg = decodeURIComponent(svg);
-    } catch {
-      // Not URI-encoded — use as is.
-    }
-  }
-  const start = svg.indexOf("<svg");
-  if (start < 0) return null;
-  svg = svg.slice(start);
-  if (/<script|\son\w+\s*=|javascript:|<foreignObject/i.test(svg)) return null;
-  return svg;
-}
+import { qrSvgMarkup } from "@/lib/ui/qr-svg";
 
 export function MfaGate({ lang, verifiedFactorId }: { lang: Lang; verifiedFactorId: string | null }) {
   const router = useRouter();
@@ -107,7 +85,7 @@ export function MfaGate({ lang, verifiedFactorId }: { lang: Lang; verifiedFactor
             <div
               aria-label="QR code"
               role="img"
-              className="mx-auto size-48 rounded-xl bg-white p-2 [&>svg]:size-full"
+              className="mx-auto size-60 rounded-xl bg-white p-3 [&>svg]:block [&>svg]:size-full"
               dangerouslySetInnerHTML={{ __html: qr }}
             />
           )}
