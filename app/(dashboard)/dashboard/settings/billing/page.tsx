@@ -119,6 +119,22 @@ export default async function BillingSettingsPage() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
+            {/* GitHub #75: courtesy access granted by support (decision D10). */}
+            {subscription.accessGrantUntil && (
+              <div className="flex min-h-24 items-start gap-3 rounded-xl border border-line bg-background p-4">
+                <span className="rounded-lg bg-brand-soft p-2 text-brand">
+                  <CalendarDays size={18} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-text-secondary">
+                    {t(languageCode, billing.courtesyAccessUntil)}
+                  </p>
+                  <p className="mt-1 font-mono text-base font-medium tabular-nums">
+                    {formatFullDate(subscription.accessGrantUntil, locale)}
+                  </p>
+                </div>
+              </div>
+            )}
             {subscription.currentPeriodEnd && (
               <div className="flex min-h-24 items-start gap-3 rounded-xl border border-line bg-background p-4">
                 <span className="rounded-lg bg-brand-soft p-2 text-brand">

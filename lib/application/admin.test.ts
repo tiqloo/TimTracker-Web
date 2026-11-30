@@ -29,3 +29,24 @@ test("#73: TOTP code must be 6 digits before it is sent", async () => {
   await verifyAdminTotp(r, "f1", "123 456");
   assert.deepEqual(calls, ["123456"]);
 });
+
+test("#75: grantAdminAccess validates date window and reason before calling admin-api", async () => {
+  const { grantAdminAccess, revokeAdminAccessGrant } = await import("./admin.ts");
+  const calls: unknown[] = [];
+  const r = repos({
+    grantAccess: async (userId, until, reason) => { calls.push({ userId, until, reason }); },
+    revokeAccessGrant: async (grantId, reason) => { calls.push({ grantId, reason }); },
+  });
+  const now = new Date("2026-11-30T12:00:00Z");
+  const user = "11111111-1111-1111-1111-111111111111";
+  await assert.rejects(grantAdminAccess(r, user, "2026-11-29T00:00:00Z", "Kulanz", now));
+  await assert.rejects(grantAdminAccess(r, user, "2028-01-01T00:00:00Z", "Kulanz", now));
+  await assert.rejects(grantAdminAccess(r, user, "2026-12-31T00:00:00Z", " x ", now));
+  await grantAdminAccess(r, user, "2026-12-31T22:59:00Z", "  Zahlung hing ", now);
+  await assert.rejects(revokeAdminAccessGrant(r, "not-a-uuid", "Grund"));
+  await revokeAdminAccessGrant(r, "aaaaaaaa-0000-0000-0000-000000000001", " Abo wieder aktiv ");
+  assert.deepEqual(calls, [
+    { userId: user, until: "2026-12-31T22:59:00.000Z", reason: "Zahlung hing" },
+    { grantId: "aaaaaaaa-0000-0000-0000-000000000001", reason: "Abo wieder aktiv" },
+  ]);
+});

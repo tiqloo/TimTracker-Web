@@ -33,3 +33,11 @@ test("#69: canManageInBillingPortal works with the status alone", () => {
   assert.equal(canManageInBillingPortal({ status: "active" }), true);
   assert.equal(canManageInBillingPortal({ status: "canceled" }), false);
 });
+
+// GitHub #75: courtesy access grant (decision D10)
+test("#75: canUseApp honours a valid courtesy access grant", () => {
+  const now = new Date("2026-11-30T12:00:00Z");
+  assert.equal(canUseApp({ status: "canceled", currentPeriodEnd: null, accessGrantUntil: "2026-12-31T00:00:00Z" }, now), true);
+  assert.equal(canUseApp({ status: "canceled", currentPeriodEnd: null, accessGrantUntil: "2026-11-30T11:59:00Z" }, now), false);
+  assert.equal(canUseApp({ status: "none", currentPeriodEnd: null, accessGrantUntil: null }, now), false);
+});

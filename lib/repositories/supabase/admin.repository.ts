@@ -72,6 +72,14 @@ export function createSupabaseAdminRepository(client: SupabaseClient): AdminRepo
       }
     },
 
+    async grantAccess(userId, until, reason) {
+      await call({ action: "grantAccess", userId, until, reason });
+    },
+
+    async revokeAccessGrant(grantId, reason) {
+      await call({ action: "revokeAccessGrant", grantId, reason });
+    },
+
     async getMfaState(): Promise<MfaState> {
       const [factors, level] = await Promise.all([
         client.auth.mfa.listFactors(),

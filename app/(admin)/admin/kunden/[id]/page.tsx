@@ -6,9 +6,10 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { getRepositories } from "@/lib/application/server";
 import { getEffectiveLanguageCode } from "@/lib/application/language";
 import { getAdminCustomer } from "@/lib/application/admin";
-import { customerHasAccess, customerHints, lastAppActivity, type AdminCustomerDetail } from "@/lib/domain/admin";
+import { activeAccessGrant, customerHasAccess, customerHints, lastAppActivity, type AdminCustomerDetail } from "@/lib/domain/admin";
+import { AccessGrantPanel } from "@/components/admin/AccessGrantPanel";
 import { languageCodeToLocale } from "@/lib/domain/language";
-import { PRODUCT_TIME_ZONE } from "@/lib/domain/calendar-day";
+import { calendarDayInTimeZone, PRODUCT_TIME_ZONE } from "@/lib/domain/calendar-day";
 import { formatFullDate, formatTime } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
@@ -61,6 +62,8 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
   const hasAccess = customerHasAccess(customer, now);
   const hints = customerHints(customer, now);
   const activity = lastAppActivity(customer);
+  const grant = activeAccessGrant(customer, now);
+  const defaultUntilDay = calendarDayInTimeZone(new Date(now.getTime() + 14 * 86_400_000), PRODUCT_TIME_ZONE);
   const sub = customer.subscription;
   // GitHub #80: server-rendered on Vercel (UTC) — show German time.
   const dateTime = (iso: string) =>
@@ -90,6 +93,11 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
             {t(lang, admin.subscription)}: {sub ? t(lang, billing.statusLabels[sub.status]) : t(lang, admin.noSubscription)}
             {sub?.currentPeriodEnd && <> · {t(lang, admin.periodEnd).replace("{d}", formatFullDate(sub.currentPeriodEnd, locale, PRODUCT_TIME_ZONE))}</>}
           </p>
+          {grant && (
+            <p className="text-sm font-medium" style={{ color: ink("--success") }}>
+              {t(lang, admin.grantActiveUntil).replace("{d}", formatFullDate(grant.grantedUntil, locale, PRODUCT_TIME_ZONE))}
+            </p>
+          )}
         </div>
         {sub?.stripeCustomerId ? (
           <a
@@ -126,6 +134,15 @@ export default async function AdminCustomerPage({ params }: { params: Promise<{ 
           </ul>
         )}
       </section>
+
+      <AccessGrantPanel
+        lang={lang}
+        locale={locale}
+        userId={customer.userId}
+        grants={customer.accessGrants ?? []}
+        defaultUntilDay={defaultUntilDay}
+        nowIso={now.toISOString()}
+      />
 
       <p className="text-xs text-text-secondary">{t(lang, admin.auditNote)}</p>
     </div>

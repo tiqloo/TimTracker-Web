@@ -11,6 +11,9 @@ export interface AdminRepository {
   isAdmin(): Promise<boolean>;
   searchCustomers(query: string): Promise<AdminCustomerSummary[]>;
   getCustomer(userId: string): Promise<AdminCustomerDetail | null>;
+  // GitHub #75 (decision D10): courtesy access, audited by admin-api.
+  grantAccess(userId: string, until: string, reason: string): Promise<void>;
+  revokeAccessGrant(grantId: string, reason: string): Promise<void>;
   // Two-factor sign-in (TOTP), decision D9.
   getMfaState(): Promise<MfaState>;
   enrollTotp(): Promise<TotpEnrollment>;
