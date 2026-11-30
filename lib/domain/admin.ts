@@ -26,6 +26,32 @@ export interface AdminCustomerDetail {
   lastAutomaticEntry: { startTime: string; endTime: string | null; updatedAt: string } | null;
   entriesLast7Days: number;
   projectCount: number;
+  // GitHub #75: courtesy access grants, newest first (optional for
+  // responses of an older admin-api).
+  accessGrants?: AdminAccessGrant[];
+}
+
+export interface AdminAccessGrant {
+  id: string;
+  grantedUntil: string;
+  reason: string;
+  grantedByEmail: string | null;
+  createdAt: string;
+  revokedAt: string | null;
+  revokeReason: string | null;
+}
+
+// Max. length of a courtesy access grant, same as admin-api.
+export const MAX_GRANT_DAYS = 366;
+
+export function isGrantActive(grant: AdminAccessGrant, now: Date): boolean {
+  return grant.revokedAt === null && new Date(grant.grantedUntil) > now;
+}
+
+export function activeAccessGrant(detail: AdminCustomerDetail, now: Date): AdminAccessGrant | null {
+  const active = (detail.accessGrants ?? []).filter((grant) => isGrantActive(grant, now));
+  active.sort((a, b) => b.grantedUntil.localeCompare(a.grantedUntil));
+  return active[0] ?? null;
 }
 
 export interface MfaState {
@@ -52,9 +78,12 @@ export type CustomerHint =
   | "email_unconfirmed";
 
 export function customerHasAccess(detail: AdminCustomerDetail, now: Date): boolean {
-  if (!detail.subscription) return false;
   return canUseApp(
-    { status: detail.subscription.status, currentPeriodEnd: detail.subscription.currentPeriodEnd },
+    {
+      status: detail.subscription?.status ?? "none",
+      currentPeriodEnd: detail.subscription?.currentPeriodEnd ?? null,
+      accessGrantUntil: activeAccessGrant(detail, now)?.grantedUntil ?? null,
+    },
     now,
   );
 }

@@ -34,6 +34,7 @@ function queryClient(result: QueryResult): FakeClient {
     eq: (...args: unknown[]) => record("eq", ...args),
     order: (...args: unknown[]) => record("order", ...args),
     limit: (...args: unknown[]) => record("limit", ...args),
+    gt: (...args: unknown[]) => record("gt", ...args),
     range: async (...args: unknown[]) => {
       calls.push({ method: "range", args });
       return result;
@@ -400,17 +401,20 @@ test("subscription read uses explicit columns and maps its DTO", async () => {
   assert.deepEqual(subscription, {
     status: "active",
     currentPeriodEnd: "2026-09-30T00:00:00.000Z",
+    accessGrantUntil: null,
   });
-  assert.deepEqual(methodCalls(fake.calls, "from"), [["subscriptions"]]);
-  assert.deepEqual(methodCalls(fake.calls, "select"), [["status, current_period_end"]]);
-  assert.equal(methodCalls(fake.calls, "maybeSingle").length, 1);
+  // GitHub #75: second read for an active courtesy access grant.
+  assert.deepEqual(methodCalls(fake.calls, "from"), [["subscriptions"], ["access_grants"]]);
+  assert.deepEqual(methodCalls(fake.calls, "select"), [["status, current_period_end"], ["granted_until"]]);
+  assert.deepEqual(methodCalls(fake.calls, "is"), [["revoked_at", null]]);
+  assert.equal(methodCalls(fake.calls, "maybeSingle").length, 2);
 });
 
 test("subscription read maps no visible row to none and preserves backend errors", async () => {
   const empty = queryClient({ data: null, error: null });
   assert.deepEqual(
     await createSupabaseSubscriptionRepository(empty.client).getCurrent(),
-    { status: "none", currentPeriodEnd: null },
+    { status: "none", currentPeriodEnd: null, accessGrantUntil: null },
   );
 
   const backendError = new Error("subscriptions unavailable");
@@ -441,4 +445,41 @@ test("latest automatic entry: one newest non-deleted automatic row of the active
 test("latest automatic entry: null for an account without automatic entries", async () => {
   const fake = queryClient({ data: null, error: null });
   assert.equal(await createSupabaseTimeEntriesRepository(fake.client, activeWorkspaceId, activeWorkspaceTimeZone).getLatestAutomatic(), null);
+});
+
+// GitHub #75: courtesy access grant read per table.
+function tableClient(results: Record<string, QueryResult>) {
+  const client = {
+    from: (table: string) => {
+      const query: Record<string, unknown> = {};
+      for (const method of ["select", "is", "gt", "order", "limit", "eq"]) query[method] = () => query;
+      query.maybeSingle = async () => results[table];
+      return query;
+    },
+  } as unknown as SupabaseClient;
+  return client;
+}
+
+test("#75: subscription read includes an active courtesy access grant", async () => {
+  const client = tableClient({
+    subscriptions: { data: { status: "canceled", current_period_end: null }, error: null },
+    access_grants: { data: { granted_until: "2026-12-31T23:00:00Z" }, error: null },
+  });
+  assert.deepEqual(await createSupabaseSubscriptionRepository(client).getCurrent(), {
+    status: "canceled",
+    currentPeriodEnd: null,
+    accessGrantUntil: "2026-12-31T23:00:00Z",
+  });
+});
+
+test("#75: a failing grant read means no grant, the subscription read still works", async () => {
+  const client = tableClient({
+    subscriptions: { data: { status: "active", current_period_end: null }, error: null },
+    access_grants: { data: null, error: new Error("grants unavailable") },
+  });
+  assert.deepEqual(await createSupabaseSubscriptionRepository(client).getCurrent(), {
+    status: "active",
+    currentPeriodEnd: null,
+    accessGrantUntil: null,
+  });
 });

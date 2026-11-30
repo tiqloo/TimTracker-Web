@@ -49,3 +49,27 @@ test("#74: no subscription row and unconfirmed email", () => {
   const d = detail({ subscription: null, emailConfirmed: false });
   assert.deepEqual(customerHints(d, NOW), ["no_access", "no_stripe_customer", "email_unconfirmed"]);
 });
+
+// GitHub #75: courtesy access grants
+test("#75: an active grant gives access and is picked as the latest one", async () => {
+  const { activeAccessGrant } = await import("./admin.ts");
+  const d = detail({
+    subscription: { status: "canceled", currentPeriodEnd: null, stripeCustomerId: null, updatedAt: "2026-11-01T00:00:00Z" },
+    accessGrants: [
+      { id: "g1", grantedUntil: "2026-12-10T00:00:00Z", reason: "a", grantedByEmail: null, createdAt: "2026-11-20T00:00:00Z", revokedAt: null, revokeReason: null },
+      { id: "g2", grantedUntil: "2026-12-31T00:00:00Z", reason: "b", grantedByEmail: null, createdAt: "2026-11-25T00:00:00Z", revokedAt: "2026-11-26T00:00:00Z", revokeReason: "x" },
+      { id: "g3", grantedUntil: "2026-12-20T00:00:00Z", reason: "c", grantedByEmail: null, createdAt: "2026-11-27T00:00:00Z", revokedAt: null, revokeReason: null },
+    ],
+  });
+  assert.equal(activeAccessGrant(d, NOW)?.id, "g3");
+  assert.equal(customerHasAccess(d, NOW), true);
+  assert.ok(!customerHints(d, NOW).includes("no_access"));
+});
+
+test("#75: expired or revoked grants give no access", () => {
+  const d = detail({
+    subscription: null,
+    accessGrants: [{ id: "g1", grantedUntil: "2026-11-27T00:00:00Z", reason: "a", grantedByEmail: null, createdAt: "2026-11-20T00:00:00Z", revokedAt: null, revokeReason: null }],
+  });
+  assert.equal(customerHasAccess(d, NOW), false);
+});

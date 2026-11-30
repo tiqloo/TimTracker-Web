@@ -8,6 +8,26 @@ interface SubscriptionRow {
   current_period_end: string | null;
 }
 
+// GitHub #75: newest active courtesy access grant of the signed-in user
+// (RLS: own rows only). Deliberately tolerant — if only this extra read
+// fails, there is simply no grant; the subscription read is unaffected.
+async function activeAccessGrantUntil(client: SupabaseClient): Promise<string | null> {
+  try {
+    const { data, error } = await client
+      .from("access_grants")
+      .select("granted_until")
+      .is("revoked_at", null)
+      .gt("granted_until", new Date().toISOString())
+      .order("granted_until", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) return null;
+    return (data as { granted_until: string } | null)?.granted_until ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function createSupabaseSubscriptionRepository(
   client: SupabaseClient,
 ): SubscriptionRepository {
@@ -25,6 +45,7 @@ export function createSupabaseSubscriptionRepository(
       const result: Subscription = {
         status: row.status,
         currentPeriodEnd: row.current_period_end,
+        accessGrantUntil: await activeAccessGrantUntil(client),
       };
       return result;
     },

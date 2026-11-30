@@ -12,6 +12,10 @@ export type SubscriptionStatus =
 export interface Subscription {
   status: SubscriptionStatus;
   currentPeriodEnd: string | null;
+  // GitHub #75 (decision D10): end of an active courtesy access grant
+  // (`access_grants`), independent of Stripe. Optional so existing
+  // callers/fixtures without it keep compiling; absent/null = none.
+  accessGrantUntil?: string | null;
 }
 
 // Real business rule, not just a data shape — kept here so it lives in
@@ -23,6 +27,9 @@ export interface Subscription {
 // If this ever drifts from the SQL, the web UI and the database would
 // disagree about who has access — keep both in sync deliberately.
 export function canUseApp(subscription: Subscription, now: Date = new Date()): boolean {
+  // GitHub #75: a valid courtesy access grant also gives access — same
+  // rule as has_app_access() in the database (tiqloo/TimTracker#73).
+  if (subscription.accessGrantUntil && new Date(subscription.accessGrantUntil) > now) return true;
   const hasEntitlingStatus =
     subscription.status === "active" || subscription.status === "trialing";
   const notExpired =
